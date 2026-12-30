@@ -1,10 +1,10 @@
-# COSMOS Core — Unified Lifecycle
+# COSMOS Core — Unified Lifecycle and Governance Foundation
 
 ## Mission
 Provide one governed orchestration lifecycle for COSMOS SaaS. The lifecycle coordinates discovery, architecture, build, load, validation, release, operations, and lifecycle maintenance as phases of one campaign—not as separate engines or projects.
 
 ## Governance
-- WARP GATE remains the sole authorization authority for consequential actions.
+- WARP GATE remains the sole authorization authority. This repository contains a fail-closed integration boundary only; it does not create a competing policy authority.
 - PRIMA coordinates the build and preserves governance; it does not replace WARP GATE.
 - AXIOM 6 — NEVER DUPLICATE: prescan before adding capabilities; reuse exact matches, adapt close matches, add only when no fit exists.
 - Evidence before advancement. A phase cannot pass without evidence mapped to each required exit criterion.
@@ -12,6 +12,7 @@ Provide one governed orchestration lifecycle for COSMOS SaaS. The lifecycle coor
 - Blockers stop dependent work. Remediation must be minimal, in-scope, regression-tested, and evidenced.
 - Built, loaded, verified, approved, and active are distinct states.
 - No production deployment or protected operation without explicit WARP GATE authorization.
+- Missing, expired, mismatched, or unavailable WARP GATE decisions deny authorization.
 
 ## Unified lifecycle
 1. Discovery — requirements, repository prescan, scope snapshot.
@@ -25,8 +26,11 @@ Provide one governed orchestration lifecycle for COSMOS SaaS. The lifecycle coor
 
 A single campaign record owns the scope snapshot, phase state, dependencies, evidence, blockers, checkpoints, regression results, authorization references, and final qualification decision.
 
-## Initial delivery boundary
-This repository is the target for the unified lifecycle core. Existing COSMOS repositories remain authoritative for their current capabilities and must be inspected and reused where applicable; this repository must not clone or replace them. UI boards and commercialization features are deferred until the lifecycle foundation is implemented and verified.
+## WARP GATE integration status
+The repository prescan did not locate an authoritative WARP GATE service or implementation. The code therefore defines a typed integration boundary and fail-closed decision checks only. It does not generate authorization grants, authenticate authority responses, or replace the external WARP GATE. A production adapter must be connected and independently verified before protected operations can be enabled.
 
-## Current status
-Repository initialized. The implementation is not yet qualified. Do not interpret this README or a successful commit as a Green Card, deployment approval, or production readiness.
+## Initial delivery boundary
+This repository is the target for the unified lifecycle core. Existing COSMOS repositories remain authoritative for their current capabilities and must be inspected and reused where applicable; this repository must not clone or replace them. UI boards, Loadline expansion, and commercialization features remain deferred until the lifecycle and governance foundation is implemented and verified.
+
+## Qualification
+A successful typecheck or test run is not a Green Card, deployment approval, or production readiness. Qualification requires passing CI, verified evidence, and an actual WARP GATE authority integration.
