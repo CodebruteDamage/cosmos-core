@@ -46,4 +46,18 @@ describe("WARP GATE policy evaluator", () => {
     expect(evaluatePolicy({ subject, action: "BUILD", resource, risk: "LOW", rules: [approval] }).effect)
       .toBe("REQUIRE_APPROVAL");
   });
+
+  it("denies malformed runtime policy instead of partially evaluating it", () => {
+    const malformed = { ...allowRule, maximumRisk: "EXTREME" };
+    expect(evaluatePolicy({
+      subject, action: "BUILD", resource, risk: "LOW", rules: [malformed as unknown as PolicyRule]
+    })).toMatchObject({ effect: "DENY", reason: "Policy configuration is malformed" });
+  });
+
+  it("denies malformed runtime identity claims", () => {
+    expect(evaluatePolicy({
+      subject: { ...subject, roles: [7] } as unknown as typeof subject,
+      action: "BUILD", resource, risk: "LOW", rules: [allowRule]
+    }).effect).toBe("DENY");
+  });
 });
