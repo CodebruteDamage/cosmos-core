@@ -29,6 +29,11 @@ A single campaign record owns the scope snapshot, phase state, dependencies, evi
 ## WARP GATE integration status
 The repository prescan did not locate an authoritative WARP GATE service or implementation. The code therefore defines a typed integration boundary and fail-closed decision checks only. It does not generate authorization grants, authenticate authority responses, or replace the external WARP GATE. A production adapter must be connected and independently verified before protected operations can be enabled.
 
+## Governance decision pipeline
+The current code includes a deterministic policy evaluator, an identity-verification contract, a decision orchestrator, and an audit-store/digest contract. The orchestrator obtains the subject only from the verifier and records policy outcomes before returning them; audit failure prevents a decision from being returned. Runtime policy and claim shapes are checked and malformed policy is denied.
+
+These are contracts and orchestration logic, not a completed trust infrastructure. No production JOSE/JWT verifier, trusted issuer/JWKS configuration, persistent audit adapter, cryptographic digest adapter, authenticated WARP GATE transport, or protected-operation enforcement middleware is connected. Test doubles verify control flow only; they do not prove cryptographic identity or durable tamper resistance.
+
 ## Initial delivery boundary
 This repository is the target for the unified lifecycle core. Existing COSMOS repositories remain authoritative for their current capabilities and must be inspected and reused where applicable; this repository must not clone or replace them. UI boards, Loadline expansion, and commercialization features remain deferred until the lifecycle and governance foundation is implemented and verified.
 
