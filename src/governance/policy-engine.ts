@@ -55,8 +55,47 @@ const riskRank: Record<RiskLevel, number> = {
   CRITICAL: 3
 };
 
+function isStringArray(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every(item => typeof item === "string" && item.trim().length > 0);
+}
+
+function isValidRule(rule: unknown): rule is PolicyRule {
+  if (!rule || typeof rule !== "object") return false;
+  const candidate = rule as Record<string, unknown>;
+  return typeof candidate.id === "string" && candidate.id.trim().length > 0 &&
+    typeof candidate.version === "string" && candidate.version.trim().length > 0 &&
+    (candidate.effect === "ALLOW" || candidate.effect === "DENY" || candidate.effect === "REQUIRE_APPROVAL") &&
+    isStringArray(candidate.subjects) && isStringArray(candidate.actions) &&
+    isStringArray(candidate.resources) &&
+    typeof candidate.maximumRisk === "string" &&
+    Object.prototype.hasOwnProperty.call(riskRank, candidate.maximumRisk) &&
+    (candidate.requireApproval === undefined || typeof candidate.requireApproval === "boolean");
+}
+
 /**
  * Evaluate a request against trusted, preloaded policy.
+ * Rule matching is exact; wildcard and implicit role expansion are not supported.
+ * Deny rules take precedence over allow rules. Malformed policy is rejected
+ * rather than partially evaluated.
+ */
+export function evaluatePolicy(input: PolicyEvaluationInput): PolicyEvaluation {
+  if (!input || typeof input !== "object") {
+    return { effect: "DENY", reason: "Policy request is malformed" };
+  }
+  const { subject, action, resource, risk, rules } = input;
+
+  if (!subject || typeof subject.id !== "string" || typeof subject.authenticated !== "boolean" ||
+      !Array.isArray(subject.roles) || !isStringArray(subject.roles)) {
+    return { effect: "DENY", reason: "Requester identity claims are malformed" };
+  }
+  if (!Array.isArray(rules) || !rules.every(isValidRule)) {
+    return { effect: "DENY", reason: "Policy configuration is malformed" };
+  }
+  if (!resource || typeof resource.id !== "string" ||
+      !["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"].includes(resource.classification)) {
+    return { effect: "DENY", reason: "Resource classification is invalid" };
+  }
+  if (typeof action !== "string" || !subject.id.trim() || !subject.authenticated) {
  * Rule matching is exact; wildcard and implicit role expansion are not supported.
  * Deny rules take precedence over allow rules.
  */
