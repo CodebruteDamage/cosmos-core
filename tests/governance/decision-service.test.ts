@@ -5,7 +5,7 @@ import type { PolicyRule } from "../../src/governance/policy-engine";
 
 const identity = {
   subjectId: "service:cosmos-core", roles: ["builder"], issuer: "https://identity.example",
-  audience: ["cosmos-core"], issuedAt: 1_798_700_000, expiresAt: 1_798_800_000,
+  audience: ["cosmos-core"], issuedAt: 1_798_640_000, expiresAt: 1_798_800_000,
   verificationId: "verified-1"
 };
 const rule: PolicyRule = {
