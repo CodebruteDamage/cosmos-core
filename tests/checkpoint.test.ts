@@ -88,11 +88,11 @@ describe("lifecycle checkpoint boundary", () => {
 
   it("fails closed when checkpoint engine registration metadata is missing or invalid", async () => {
     const campaign = createCampaign("campaign-1", ["frozen-scope"], criteria);
-    const missing = structuredClone(campaign) as Campaign & { registeredEngines?: unknown };
+    const missing = structuredClone(campaign) as unknown as Record<string, unknown>;
     delete missing.registeredEngines;
     const missingStore = repository({
       campaignId: campaign.id, revision: campaign.revision,
-      state: missing as Campaign, savedAt: new Date().toISOString()
+      state: missing as unknown as Campaign, savedAt: new Date().toISOString()
     });
     await expect(restoreCampaign(missingStore.repo, campaign.id)).rejects.toThrow("invalid campaign envelope");
 
