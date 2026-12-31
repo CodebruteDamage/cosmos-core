@@ -92,4 +92,14 @@ describe("registered engine WARP GATE integration", () => {
     await expect(authorizeRegisteredEngineAction(blocked, allowAuthority(), request))
       .rejects.toThrow("authorization is blocked");
   });
+
+  it("rejects malformed authorization requests and unfrozen campaign scope", async () => {
+    await expect(authorizeRegisteredEngineAction(
+      campaign, allowAuthority(), { ...request, scope: [] }
+    )).rejects.toThrow("incomplete or malformed");
+    await expect(authorizeRegisteredEngineAction(
+      { ...campaign, scopeFrozen: false }, allowAuthority(), request
+    )).rejects.toThrow("scope is not frozen");
+  });
+
 });
