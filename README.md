@@ -45,3 +45,18 @@ This repository is the target for the unified lifecycle core. Existing COSMOS re
 
 ## Qualification
 A successful typecheck or test run is not a Green Card, deployment approval, or production readiness. Qualification requires passing CI, verified evidence, and an actual WARP GATE authority integration.
+
+
+## Canonical engine registry
+
+- `src/registry/engines.json` is the single metadata inventory; it does not create engine implementations.
+- `src/registry/engine-registry.ts` validates identity, maturity and dependency integrity.
+- Campaign registration attaches metadata only. It does not execute engines or grant permissions.
+- WARP GATE remains the sole authorization authority.
+
+## Stage 4 — WARP GATE integration
+
+- Registered engines may request authorization only through the existing WARP GATE boundary.
+- Campaign scope is checked before an authorization request is sent.
+- Authorization is fail-closed: denied, missing, expired, mismatched or unavailable decisions stop the request.
+- This integration does not execute an engine, authenticate an authority response by itself, or replace the external WARP GATE service.
