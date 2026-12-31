@@ -6,19 +6,79 @@ export interface PhaseExecutionResult {
   blockers?: readonly Blocker[];
 }
 export interface LoopDependencies {
-  executePhase(campaign: Campaign, phase: Phase, attempt: number): Promise<PhaseExecutionResult>;
+  executePhase(campaign: Campaign, phase: Phase, attempt: number, signal?: AbortSignal): Promise<PhaseExecutionResult>;
   checkpoint(campaign: Campaign): Promise<void>;
   maxAttemptsPerPhase: number;
+  timeoutMs?: number;
+  signal?: AbortSignal;
 }
 export type LoopResult =
   | { status: "COMPLETE"; campaign: Campaign; iterations: number }
   | { status: "BLOCKED" | "RETRY_EXHAUSTED"; campaign: Campaign; iterations: number; reason: string };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function validateExecutionResult(value: unknown, phase: Phase): asserts value is PhaseExecutionResult {
+  if (!isRecord(value) || !Array.isArray(value.evidence) ||
+      (value.blockers !== undefined && !Array.isArray(value.blockers))) {
+    throw new Error("Executor returned a malformed result");
+  }
+  for (const item of value.evidence) {
+    if (!isRecord(item) || typeof item.id !== "string" || !item.id.trim() ||
+        typeof item.criterionId !== "string" || typeof item.kind !== "string" ||
+        typeof item.uri !== "string" || typeof item.verified !== "boolean" ||
+        typeof item.recordedAt !== "string" || !Number.isFinite(Date.parse(item.recordedAt))) {
+      throw new Error("Executor returned malformed evidence");
+    }
+    if (item.verified !== true || !item.uri.trim()) {
+      throw new Error("Evidence must be verified and include a traceable URI");
+    }
+  }
+  for (const item of value.blockers ?? []) {
+    if (!isRecord(item) || typeof item.id !== "string" || !item.id.trim() ||
+        item.phase !== phase || !["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(String(item.severity)) ||
+        typeof item.description !== "string" || !item.description.trim() ||
+        !["OPEN", "REMEDIATING", "RESOLVED"].includes(String(item.status))) {
+      throw new Error("Executor returned a malformed or out-of-phase blocker");
+    }
+  }
+}
+
+async function executeWithTimeout(
+  campaign: Campaign,
+  phase: Phase,
+  attempt: number,
+  dependencies: LoopDependencies
+): Promise<PhaseExecutionResult> {
+  const controller = new AbortController();
+  const onAbort = () => controller.abort(dependencies.signal?.reason);
+  if (dependencies.signal?.aborted) onAbort();
+  else dependencies.signal?.addEventListener("abort", onAbort, { once: true });
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const execution = dependencies.executePhase(campaign, phase, attempt, controller.signal);
+    if (dependencies.timeoutMs === undefined) return await execution;
+    return await Promise.race([
+      execution,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          controller.abort(new Error("Phase execution timed out"));
+          reject(new Error("Phase execution timed out"));
+        }, dependencies.timeoutMs);
+      })
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    dependencies.signal?.removeEventListener("abort", onAbort);
+  }
+}
+
 /**
- * Bounded lifecycle loop. It retries transient executor failures, checkpoints
- * every state transition, and never bypasses evidence or blocker gates.
- * Blocker resolution and protected actions remain delegated to authorized
- * external workflows; this controller does not self-approve them.
+ * Bounded lifecycle controller. Only executor failures/timeouts are retried.
+ * Invalid output and governance failures stop immediately; blockers are never
+ * auto-resolved. Checkpoint failures propagate and halt the controller.
  */
 export async function runLifecycleLoop(
   initial: Campaign,
@@ -27,6 +87,11 @@ export async function runLifecycleLoop(
   if (!Number.isInteger(dependencies.maxAttemptsPerPhase) || dependencies.maxAttemptsPerPhase < 1) {
     throw new Error("maxAttemptsPerPhase must be a positive integer");
   }
+  if (dependencies.timeoutMs !== undefined &&
+      (!Number.isFinite(dependencies.timeoutMs) || dependencies.timeoutMs <= 0)) {
+    throw new Error("timeoutMs must be a positive finite number");
+  }
+
   let campaign = initial;
   let iterations = 0;
   await dependencies.checkpoint(campaign);
@@ -37,38 +102,67 @@ export async function runLifecycleLoop(
     let lastError = "Phase execution did not satisfy exit criteria";
 
     for (let attempt = 1; attempt <= dependencies.maxAttemptsPerPhase; attempt += 1) {
+      if (dependencies.signal?.aborted) {
+        return { status: "BLOCKED", campaign, iterations, reason: "Lifecycle execution cancelled" };
+      }
       iterations += 1;
+      let result: PhaseExecutionResult;
       try {
-        const result = await dependencies.executePhase(campaign, phase, attempt);
-        for (const blocker of result.blockers ?? []) {
-          campaign = addBlocker(campaign, blocker);
-        }
-        if (campaign.status === "BLOCKED") {
-          await dependencies.checkpoint(campaign);
-          return { status: "BLOCKED", campaign, iterations, reason: "Open blocker prevents phase advancement" };
-        }
-        for (const evidence of result.evidence) {
-          if (!campaign.phases[phase].evidence.some(item => item.id === evidence.id)) {
-            campaign = recordEvidence(campaign, phase, evidence);
-          }
-        }
-        const gate = advancePhase(campaign);
-        if (gate.allowed) {
-          campaign = gate.campaign;
-          await dependencies.checkpoint(campaign);
-          advanced = true;
-          break;
-        }
-        lastError = gate.reason;
+        result = await executeWithTimeout(campaign, phase, attempt, dependencies);
       } catch (error) {
         lastError = error instanceof Error ? error.message : "Unknown phase execution error";
+        await dependencies.checkpoint(campaign);
+        continue;
       }
+
+      try {
+        validateExecutionResult(result, phase);
+        const seenEvidence = new Map(campaign.phases[phase].evidence.map(item => [item.id, item]));
+        for (const evidence of result.evidence) {
+          const existing = seenEvidence.get(evidence.id);
+          if (existing) {
+            if (JSON.stringify(existing) !== JSON.stringify(evidence)) {
+              throw new Error(`Conflicting duplicate evidence ID: ${evidence.id}`);
+            }
+            continue;
+          }
+          seenEvidence.set(evidence.id, evidence);
+          campaign = recordEvidence(campaign, phase, evidence);
+        }
+
+        const seenBlockers = new Set(campaign.blockers.map(item => item.id));
+        for (const blocker of result.blockers ?? []) {
+          if (seenBlockers.has(blocker.id)) {
+            throw new Error(`Duplicate blocker ID: ${blocker.id}`);
+          }
+          seenBlockers.add(blocker.id);
+          if (blocker.status !== "RESOLVED") campaign = addBlocker(campaign, blocker);
+        }
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : "Invalid executor output";
+        await dependencies.checkpoint(campaign);
+        return { status: "RETRY_EXHAUSTED", campaign, iterations, reason };
+      }
+
+      if (campaign.status === "BLOCKED") {
+        await dependencies.checkpoint(campaign);
+        return { status: "BLOCKED", campaign, iterations, reason: "Open blocker prevents phase advancement" };
+      }
+
+      const gate = advancePhase(campaign);
+      if (gate.allowed) {
+        campaign = gate.campaign;
+        await dependencies.checkpoint(campaign);
+        advanced = true;
+        break;
+      }
+      lastError = gate.reason;
       await dependencies.checkpoint(campaign);
     }
-    if (!advanced) {
-      return { status: "RETRY_EXHAUSTED", campaign, iterations, reason: lastError };
-    }
+
+    if (!advanced) return { status: "RETRY_EXHAUSTED", campaign, iterations, reason: lastError };
   }
+
   return campaign.status === "COMPLETE"
     ? { status: "COMPLETE", campaign, iterations }
     : { status: "BLOCKED", campaign, iterations, reason: `Campaign is ${campaign.status}` };
