@@ -1,4 +1,5 @@
 import type { GreenCardCriterion } from "../qualification/green-card";
+import type { RegisteredEngine } from "../registry/engine-registry";
 
 export const PHASES = [
   "DISCOVERY", "ARCHITECTURE", "BUILD", "LOAD",
@@ -53,6 +54,8 @@ export interface Campaign {
   currentPhase: Phase;
   phases: Record<Phase, PhaseRecord>;
   blockers: Blocker[];
+  /** Registry metadata only; registration never grants execution permission. */
+  registeredEngines: RegisteredEngine[];
   revision: number;
   /** Immutable Green Card qualification criteria established at intake. */
   greenCardCriteria?: readonly GreenCardCriterion[];
