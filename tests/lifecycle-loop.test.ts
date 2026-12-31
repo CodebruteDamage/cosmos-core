@@ -59,7 +59,46 @@ describe("bounded autonomous lifecycle loop", () => {
     expect(result.iterations).toBe(1);
   });
 
-  it("rejects unbounded or invalid retry settings", async () => {
+  it("stops immediately on malformed executor output without retrying", async () => {
+    let calls = 0;
+    const result = await runLifecycleLoop(campaign(), {
+      executePhase: async () => { calls += 1; return { evidence: [null] } as never; },
+      checkpoint: async () => {}, maxAttemptsPerPhase: 3
+    });
+    expect(result.status).toBe("RETRY_EXHAUSTED");
+    expect(result.reason).toContain("malformed evidence");
+    expect(calls).toBe(1);
+  });
+
+  it("does not silently accept conflicting duplicate evidence IDs", async () => {
+    const result = await runLifecycleLoop(campaign(), {
+      executePhase: async (_campaign, phase) => ({
+        evidence: [
+          { ...evidence(phase, 1), id: "same" },
+          { ...evidence(phase, 1), id: "same", uri: "evidence://conflict" }
+        ]
+      }),
+      checkpoint: async () => {}, maxAttemptsPerPhase: 2
+    });
+    expect(result.status).toBe("RETRY_EXHAUSTED");
+    expect(result.reason).toContain("Conflicting duplicate evidence ID");
+  });
+
+  it("passes an abort signal to the executor and stops after timeout", async () => {
+    let receivedSignal: AbortSignal | undefined;
+    const result = await runLifecycleLoop(campaign(), {
+      executePhase: async (_campaign, _phase, _attempt, signal) => {
+        receivedSignal = signal;
+        return await new Promise(() => {});
+      },
+      checkpoint: async () => {}, maxAttemptsPerPhase: 1, timeoutMs: 5
+    });
+    expect(result.status).toBe("RETRY_EXHAUSTED");
+    expect(result.reason).toContain("timed out");
+    expect(receivedSignal?.aborted).toBe(true);
+  });
+
+  it("rejects invalid retry and timeout settings", async () => {
     await expect(runLifecycleLoop(campaign(), {
       executePhase: async () => ({ evidence: [] }), checkpoint: async () => {}, maxAttemptsPerPhase: 0
     })).rejects.toThrow("positive integer");
