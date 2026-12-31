@@ -1,4 +1,5 @@
 import { PHASES, type Campaign, type Evidence, type GateResult, type Phase, type PhaseRecord } from "./types";
+import type { GreenCardCriterion } from "../qualification/green-card";
 
 function createPhaseRecord(phase: Phase, criteria: Record<Phase, readonly { id: string; description: string }[]>): PhaseRecord {
   return {
@@ -12,9 +13,13 @@ function createPhaseRecord(phase: Phase, criteria: Record<Phase, readonly { id: 
 export function createCampaign(
   id: string,
   approvedScope: readonly string[],
-  criteria: Record<Phase, readonly { id: string; description: string }[]>
+  criteria: Record<Phase, readonly { id: string; description: string }[]>,
+  greenCardCriteria?: readonly GreenCardCriterion[]
 ): Campaign {
   if (!id.trim() || approvedScope.length === 0) throw new Error("Campaign ID and approved scope are required");
+  if (greenCardCriteria && (greenCardCriteria.length === 0 || !greenCardCriteria.some(item => item.mandatory))) {
+    throw new Error("Green Card intake requires at least one mandatory criterion");
+  }
   const phases: Campaign["phases"] = {
     DISCOVERY: createPhaseRecord("DISCOVERY", criteria),
     ARCHITECTURE: createPhaseRecord("ARCHITECTURE", criteria),
@@ -27,7 +32,10 @@ export function createCampaign(
   };
   return {
     id, scopeSnapshot: Object.freeze([...new Set(approvedScope)]), scopeFrozen: true,
-    status: "ACTIVE", currentPhase: "DISCOVERY", phases, blockers: [], revision: 0
+    status: "ACTIVE", currentPhase: "DISCOVERY", phases, blockers: [], revision: 0,
+    ...(greenCardCriteria ? { greenCardCriteria: Object.freeze(greenCardCriteria.map(item => ({
+      ...item, requiredEvidenceKinds: Object.freeze([...item.requiredEvidenceKinds])
+    }))) } : {})
   };
 }
 
