@@ -85,4 +85,27 @@ describe("lifecycle checkpoint boundary", () => {
     await expect(saveCampaignCheckpoint(failing, campaign, null)).rejects.toThrow("storage unavailable");
     await expect(restoreCampaign(failing, campaign.id)).rejects.toThrow("storage unavailable");
   });
+
+  it("fails closed when checkpoint engine registration metadata is missing or invalid", async () => {
+    const campaign = createCampaign("campaign-1", ["frozen-scope"], criteria);
+    const missing = structuredClone(campaign) as Campaign & { registeredEngines?: unknown };
+    delete missing.registeredEngines;
+    const missingStore = repository({
+      campaignId: campaign.id, revision: campaign.revision,
+      state: missing as Campaign, savedAt: new Date().toISOString()
+    });
+    await expect(restoreCampaign(missingStore.repo, campaign.id)).rejects.toThrow("invalid campaign envelope");
+
+    const invalid = structuredClone(campaign) as Campaign;
+    invalid.registeredEngines = [{
+      id: "ENGINE_A", name: "Engine A", kind: "test", sourceStatus: "prototype",
+      dependencies: ["MISSING"], registrationStatus: "REGISTERED"
+    }];
+    const invalidStore = repository({
+      campaignId: campaign.id, revision: campaign.revision,
+      state: invalid, savedAt: new Date().toISOString()
+    });
+    await expect(restoreCampaign(invalidStore.repo, campaign.id)).rejects.toThrow("unregistered or out-of-order dependency");
+  });
+
 });
