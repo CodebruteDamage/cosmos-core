@@ -29,6 +29,9 @@ A single campaign record owns the scope snapshot, phase state, dependencies, evi
 ## WARP GATE integration status
 The repository prescan did not locate an authoritative WARP GATE service or implementation. The code therefore defines a typed integration boundary and fail-closed decision checks only. It does not generate authorization grants, authenticate authority responses, or replace the external WARP GATE. A production adapter must be connected and independently verified before protected operations can be enabled.
 
+## Autonomous lifecycle loop
+The lifecycle loop controller executes the current phase through an injected executor, retries within a configured finite bound, records verified criterion-mapped evidence, checkpoints state, and advances only through the existing lifecycle gate. It stops when a blocker is raised or retry attempts are exhausted. It does not auto-resolve blockers, approve protected actions, or deploy; those remain under external authorization and evidence controls.
+
 ## Governance decision pipeline
 The current code includes a deterministic policy evaluator, an identity-verification contract, a decision orchestrator, and an audit-store/digest contract. The orchestrator obtains the subject only from the verifier and records policy outcomes before returning them; audit failure prevents a decision from being returned. Runtime policy and claim shapes are checked and malformed policy is denied.
 
