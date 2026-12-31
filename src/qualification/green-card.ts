@@ -138,8 +138,9 @@ export function evaluateCampaignGreenCard(
   if (!campaign.greenCardCriteria) {
     throw new Error("Green Card criteria were not established at lifecycle intake");
   }
+  const criterionIds = new Set(campaign.greenCardCriteria.map(item => item.id));
   const evidence: GreenCardEvidence[] = Object.values(campaign.phases).flatMap(phase =>
-    phase.evidence.map(item => ({
+    phase.evidence.filter(item => criterionIds.has(item.criterionId)).map(item => ({
       id: item.id,
       criterionId: item.criterionId,
       kind: item.kind,
