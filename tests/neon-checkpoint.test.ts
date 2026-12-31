@@ -18,7 +18,7 @@ function fakeNeon(): NeonTaggedSql {
   const rows = new Map<string, { campaign_id: string; revision: number; state: unknown; saved_at: string }>();
   return (async (strings: TemplateStringsArray, ...values: unknown[]) => {
     const query = strings.join("?").replace(/\s+/g, " ").trim().toUpperCase();
-    const id = String(values[0]);
+    const id = String(query.startsWith("UPDATE COSMOS_LIFECYCLE_CAMPAIGNS") ? values[2] : values[0]);
     if (query.startsWith("SELECT CAMPAIGN_ID")) {
       const row = rows.get(id);
       return row ? [structuredClone(row)] : [];
