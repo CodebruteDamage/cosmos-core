@@ -66,7 +66,7 @@ describe("bounded autonomous lifecycle loop", () => {
       checkpoint: async () => {}, maxAttemptsPerPhase: 3
     });
     expect(result.status).toBe("RETRY_EXHAUSTED");
-    expect(result.reason).toContain("malformed evidence");
+    expect(result.status === "COMPLETE" ? "" : result.reason).toContain("malformed evidence");
     expect(calls).toBe(1);
   });
 
@@ -81,7 +81,7 @@ describe("bounded autonomous lifecycle loop", () => {
       checkpoint: async () => {}, maxAttemptsPerPhase: 2
     });
     expect(result.status).toBe("RETRY_EXHAUSTED");
-    expect(result.reason).toContain("Conflicting duplicate evidence ID");
+    expect(result.status === "COMPLETE" ? "" : result.reason).toContain("Conflicting duplicate evidence ID");
   });
 
   it("passes an abort signal to the executor and stops after timeout", async () => {
@@ -94,7 +94,7 @@ describe("bounded autonomous lifecycle loop", () => {
       checkpoint: async () => {}, maxAttemptsPerPhase: 1, timeoutMs: 5
     });
     expect(result.status).toBe("RETRY_EXHAUSTED");
-    expect(result.reason).toContain("timed out");
+    expect(result.status === "COMPLETE" ? "" : result.reason).toContain("timed out");
     expect(receivedSignal?.aborted).toBe(true);
   });
 
