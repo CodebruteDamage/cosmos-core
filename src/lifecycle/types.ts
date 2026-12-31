@@ -1,3 +1,5 @@
+import type { GreenCardCriterion } from "../qualification/green-card";
+
 export const PHASES = [
   "DISCOVERY", "ARCHITECTURE", "BUILD", "LOAD",
   "VALIDATION", "RELEASE", "OPERATIONS", "LIFECYCLE"
@@ -47,6 +49,8 @@ export interface Campaign {
   phases: Record<Phase, PhaseRecord>;
   blockers: Blocker[];
   revision: number;
+  /** Immutable Green Card qualification criteria established at intake. */
+  greenCardCriteria?: readonly GreenCardCriterion[];
 }
 
 export type GateResult =
