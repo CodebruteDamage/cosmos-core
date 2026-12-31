@@ -64,7 +64,7 @@ export function validateCampaignSnapshot(value: unknown, expectedCampaignId?: st
       !["ACTIVE", "BLOCKED", "COMPLETE", "CANCELLED"].includes(String(value.status)) ||
       !PHASES.includes(value.currentPhase as Phase) ||
       !Number.isSafeInteger(value.revision) || Number(value.revision) < 0 ||
-      !isRecord(value.phases) || !Array.isArray(value.blockers)) {
+      !isRecord(value.phases) || !Array.isArray(value.blockers) || !Array.isArray(value.registeredEngines)) {
     throw new CheckpointCorruptionError("Lifecycle checkpoint has an invalid campaign envelope");
   }
 
@@ -72,6 +72,25 @@ export function validateCampaignSnapshot(value: unknown, expectedCampaignId?: st
     if (!validatePhaseRecord(value.phases[phase], phase)) {
       throw new CheckpointCorruptionError(`Lifecycle checkpoint has an invalid ${phase} record`);
     }
+  }
+
+  const engineIds = new Set<string>();
+  for (const engine of value.registeredEngines) {
+    if (!isRecord(engine) || !isString(engine.id) || !engine.id.trim() ||
+        engineIds.has(engine.id) || !isString(engine.name) || !engine.name.trim() ||
+        !isString(engine.kind) || !engine.kind.trim() ||
+        !["implemented", "partial_implementation", "prototype", "architecture", "concept", "unverified"].includes(String(engine.sourceStatus)) ||
+        engine.registrationStatus !== "REGISTERED" || !Array.isArray(engine.dependencies) ||
+        !engine.dependencies.every(isString) ||
+        (engine.owner !== undefined && (!isString(engine.owner) || !engine.owner.trim()))) {
+      throw new CheckpointCorruptionError("Lifecycle checkpoint has an invalid registered-engine record");
+    }
+    for (const dependency of engine.dependencies) {
+      if (!engineIds.has(dependency)) {
+        throw new CheckpointCorruptionError(`Registered engine ${engine.id} has an unregistered or out-of-order dependency: ${dependency}`);
+      }
+    }
+    engineIds.add(engine.id);
   }
 
   const blockerIds = new Set<string>();
