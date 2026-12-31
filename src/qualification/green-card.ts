@@ -147,7 +147,7 @@ export function evaluateCampaignGreenCard(
       uri: item.uri,
       verified: item.verified,
       implementationEvidence: ["implementation", "test", "validation", "deployment", "runtime"].includes(item.kind),
-      verificationRef: item.uri,
+      verificationRef: item.verificationRef ?? "",
       recordedAt: item.recordedAt
     }))
   );
