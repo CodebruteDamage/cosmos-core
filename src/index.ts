@@ -1,6 +1,7 @@
 export * from "./lifecycle/types";
 export * from "./lifecycle/engine";
 export * from "./lifecycle/checkpoint";
+export * from "./lifecycle/ownership";
 export * from "./lifecycle/loop";
 export * from "./adapters/neon-checkpoint";
 export * from "./governance/warp-gate";
@@ -9,3 +10,4 @@ export * from "./governance/identity";
 export * from "./governance/audit";
 export * from "./governance/decision-service";
 export * from "./qualification/green-card";
+export * from "./qualification/blueprint-policy";
