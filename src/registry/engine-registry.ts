@@ -128,6 +128,19 @@ export function loadEngineRegistry(source: string | unknown): EngineRegistry {
     }
   }
 
+  const byId = new Map(engines.map(engine => [engine.id, engine]));
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (id: string): void => {
+    if (visiting.has(id)) throw new Error(`Dependency cycle detected at engine: ${id}`);
+    if (visited.has(id)) return;
+    visiting.add(id);
+    for (const dependency of byId.get(id)?.dependencies ?? []) visit(dependency);
+    visiting.delete(id);
+    visited.add(id);
+  };
+  for (const engine of engines) visit(engine.id);
+
   return { registry_version: registryVersion, registry_id: registryId, engines };
 }
 
