@@ -1,4 +1,5 @@
 import { addBlocker, advancePhase, recordEvidence } from "./engine";
+import { evaluateCampaignGreenCard, type GreenCardResult } from "../qualification/green-card";
 import type { Blocker, Campaign, Evidence, Phase } from "./types";
 
 export interface PhaseExecutionResult {
@@ -13,7 +14,7 @@ export interface LoopDependencies {
   signal?: AbortSignal;
 }
 export type LoopResult =
-  | { status: "COMPLETE"; campaign: Campaign; iterations: number }
+  | { status: "COMPLETE"; campaign: Campaign; iterations: number; greenCard: GreenCardResult | null }
   | { status: "BLOCKED" | "RETRY_EXHAUSTED"; campaign: Campaign; iterations: number; reason: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -164,6 +165,6 @@ export async function runLifecycleLoop(
   }
 
   return campaign.status === "COMPLETE"
-    ? { status: "COMPLETE", campaign, iterations }
+    ? { status: "COMPLETE", campaign, iterations, greenCard: campaign.greenCardCriteria ? evaluateCampaignGreenCard(campaign) : null }
     : { status: "BLOCKED", campaign, iterations, reason: `Campaign is ${campaign.status}` };
 }
