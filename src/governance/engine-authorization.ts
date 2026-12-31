@@ -25,6 +25,16 @@ export async function authorizeRegisteredEngineAction(
   request: RegisteredEngineAuthorizationRequest,
   now = Date.now()
 ): Promise<AuthorizationDecision> {
+  if (!request || typeof request !== "object" ||
+      [request.requestId, request.subject, request.engineId, request.action, request.resource].some(value => typeof value !== "string" || !value.trim()) ||
+      !Array.isArray(request.scope) || request.scope.length === 0 ||
+      request.scope.some(item => typeof item !== "string" || !item.trim()) ||
+      new Set(request.scope).size !== request.scope.length) {
+    throw new Error("Registered engine authorization request is incomplete or malformed");
+  }
+  if (campaign.scopeFrozen !== true) {
+    throw new Error("Campaign scope is not frozen; engine authorization is blocked");
+  }
   if (campaign.status !== "ACTIVE") {
     throw new Error(`Campaign is ${campaign.status}; engine authorization is blocked`);
   }
