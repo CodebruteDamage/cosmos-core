@@ -6,14 +6,21 @@ export interface GreenCardCriterion {
   id: string;
   description: string;
   mandatory: boolean;
+  /** Evidence kinds required to satisfy this gate. Mandatory gates must declare at least one. */
+  requiredEvidenceKinds: readonly string[];
+  /** Minimum number of distinct verified implementation evidence records. */
+  minimumEvidenceCount: number;
 }
 
 export interface GreenCardEvidence {
   id: string;
   criterionId: string;
+  kind: string;
   uri: string;
+  /** Attestation from the trusted evidence-verification boundary; not self-authenticating. */
   verified: boolean;
   implementationEvidence: boolean;
+  verificationRef: string;
   recordedAt: string;
 }
 
@@ -38,15 +45,29 @@ export interface GreenCardResult {
 }
 
 /**
- * Fail-closed qualification. GREEN requires verified implementation evidence
- * for every mandatory criterion. Missing evidence is AMBER; a critical
- * governance failure or explicit failed mandatory gate is RED.
+ * Fail-closed qualification. GREEN requires every mandatory gate to meet its
+ * declared evidence-kind and evidence-count requirements. Evidence verification
+ * attestations must originate from a trusted verifier wired by the caller.
  */
 export function evaluateGreenCard(input: GreenCardInput): GreenCardResult {
+  if (input.criteria.length === 0 || !input.criteria.some(item => item.mandatory)) {
+    throw new Error("Green Card requires at least one criterion and one mandatory criterion");
+  }
+
   const ids = new Set<string>();
   for (const criterion of input.criteria) {
     if (!criterion.id.trim() || !criterion.description.trim() || ids.has(criterion.id)) {
       throw new Error("Green Card criteria must have unique, non-empty IDs");
+    }
+    if (!Number.isInteger(criterion.minimumEvidenceCount) || criterion.minimumEvidenceCount < 1) {
+      throw new Error("Green Card criteria require a positive minimum evidence count");
+    }
+    if (criterion.mandatory && criterion.requiredEvidenceKinds.length === 0) {
+      throw new Error("Mandatory Green Card criteria must declare required evidence kinds");
+    }
+    if (criterion.requiredEvidenceKinds.some(kind => !kind.trim()) ||
+        new Set(criterion.requiredEvidenceKinds).size !== criterion.requiredEvidenceKinds.length) {
+      throw new Error("Required evidence kinds must be unique and non-empty");
     }
     ids.add(criterion.id);
   }
@@ -60,8 +81,9 @@ export function evaluateGreenCard(input: GreenCardInput): GreenCardResult {
     if (!ids.has(item.criterionId)) {
       throw new Error(`Evidence references unknown criterion: ${item.criterionId}`);
     }
-    if (!item.uri.trim() || !Number.isFinite(Date.parse(item.recordedAt))) {
-      throw new Error("Green Card evidence must include a traceable URI and valid timestamp");
+    if (!item.kind.trim() || !item.uri.trim() || !item.verificationRef.trim() ||
+        !Number.isFinite(Date.parse(item.recordedAt))) {
+      throw new Error("Green Card evidence requires kind, traceable evidence and verification references, and a valid timestamp");
     }
   }
 
@@ -69,27 +91,26 @@ export function evaluateGreenCard(input: GreenCardInput): GreenCardResult {
     const matched = input.evidence.filter(item =>
       item.criterionId === criterion.id && item.verified && item.implementationEvidence
     );
+    const kinds = new Set(matched.map(item => item.kind));
+    const missingKinds = criterion.requiredEvidenceKinds.filter(kind => !kinds.has(kind));
+    const sufficient = matched.length >= criterion.minimumEvidenceCount && missingKinds.length === 0;
     const explicitlyFailed = input.failedCriterionIds?.includes(criterion.id) ?? false;
-    const state: GateState = explicitlyFailed ? "FAILED" : matched.length > 0 ? "PASSED" : "PENDING";
+    const state: GateState = explicitlyFailed ? "FAILED" : sufficient ? "PASSED" : "PENDING";
     return {
       criterionId: criterion.id,
       state,
       evidenceIds: matched.map(item => item.id),
       reason: state === "PASSED"
-        ? "Verified implementation evidence present"
+        ? "Declared evidence-kind and minimum-count requirements satisfied"
         : state === "FAILED"
           ? "Criterion explicitly failed validation"
-          : "Verified implementation evidence is missing"
+          : `Evidence requirements not met (count ${matched.length}/${criterion.minimumEvidenceCount}; missing kinds: ${missingKinds.join(", ") || "none"})`
     };
   });
 
-  const failedMandatory = gates.some(gate =>
-    gate.state === "FAILED" && input.criteria.find(item => item.id === gate.criterionId)?.mandatory
-  );
-  const pendingMandatory = gates.some(gate =>
-    gate.state === "PENDING" && input.criteria.find(item => item.id === gate.criterionId)?.mandatory
-  );
-
+  const criterionById = new Map(input.criteria.map(item => [item.id, item]));
+  const failedMandatory = gates.some(gate => gate.state === "FAILED" && criterionById.get(gate.criterionId)?.mandatory);
+  const pendingMandatory = gates.some(gate => gate.state === "PENDING" && criterionById.get(gate.criterionId)?.mandatory);
   const status: GreenCardStatus = input.criticalGovernanceFailure || failedMandatory
     ? "RED"
     : pendingMandatory ? "AMBER" : "GREEN";
@@ -98,7 +119,7 @@ export function evaluateGreenCard(input: GreenCardInput): GreenCardResult {
     status,
     gates,
     summary: status === "GREEN"
-      ? "All mandatory qualification gates passed with verified implementation evidence."
+      ? "All mandatory qualification gates passed with the declared verified implementation evidence."
       : status === "AMBER"
         ? "One or more mandatory qualification gates remain pending."
         : "Critical governance failure or mandatory gate failure prevents qualification."
