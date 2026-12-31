@@ -24,7 +24,7 @@ export interface LoopHarness {
   schedule(campaign: Campaign, phase: Phase, attempt: number): Promise<ScheduledLoopTask>;
   generate(campaign: Campaign, phase: Phase, attempt: number, task: ScheduledLoopTask, instructions: string, signal?: AbortSignal): Promise<PhaseExecutionResult>;
   evaluate(campaign: Campaign, phase: Phase, task: ScheduledLoopTask, result: PhaseExecutionResult): Promise<LoopEvaluation>;
-  remember(campaign: Campaign, phase: Phase, task: ScheduledLoopTask, result: PhaseExecutionResult, evaluation: LoopEvaluation): Promise<LoopMemoryReceipt>;
+  remember(campaign: Campaign, phase: Phase, attempt: number, task: ScheduledLoopTask, result: PhaseExecutionResult, evaluation: LoopEvaluation): Promise<LoopMemoryReceipt>;
   optimize(campaign: Campaign, phase: Phase, task: ScheduledLoopTask, result: PhaseExecutionResult, evaluation: LoopEvaluation, memory: LoopMemoryReceipt): Promise<LoopOptimization>;
 }
 
@@ -82,7 +82,7 @@ export async function runHarnessedLifecycleLoop(
     };
 
     // Persist the complete generation and evaluation record, including rejected evidence.
-    const memory = await harness.remember(campaign, phase, task, generated, evaluation);
+    const memory = await harness.remember(campaign, phase, attempt, task, generated, evaluation);
     if (!memory?.memoryRef?.trim()) throw new Error("Memory adapter did not return a durable reference");
 
     const optimized = await harness.optimize(campaign, phase, task, generated, evaluation, memory);
