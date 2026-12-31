@@ -24,7 +24,11 @@ const request = {
   credential: "opaque-credential", requestId: "req-1", action: "BUILD",
   resource: { id: "campaign:dev-1", classification: "INTERNAL" as const }, risk: "LOW" as const
 };
-function dependencies(overrides: Partial<Parameters<typeof evaluateGovernedRequest>[1]> = {}) {
+type TestDependencies = Omit<Parameters<typeof evaluateGovernedRequest>[1], "auditStore"> & {
+  auditStore: AuditStore & { events: AuditEvent[] };
+};
+
+function dependencies(overrides: Partial<TestDependencies> = {}): TestDependencies {
   return {
     identityVerifier: { verify: async () => identity },
     rules: [rule], auditStore: store(), auditDigester: { digest: async () => "digest-1" },
