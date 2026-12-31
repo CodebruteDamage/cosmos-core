@@ -107,11 +107,16 @@ export async function runLifecycleLoop(
 
   let campaign = initial;
   let iterations = 0;
+  let recoveryCycles = 0;
   await dependencies.checkpoint(campaign);
 
   if (campaign.status === "BLOCKED") {
     const recovered = await recoverOpenBlockers(campaign, dependencies, { get value() { return iterations; }, set value(value: number) { iterations = value; } });
     campaign = recovered.campaign;
+    if (!recovered.blockedReason && campaign.status !== "BLOCKED") recoveryCycles += 1;
+    if (recoveryCycles > dependencies.maxAttemptsPerPhase) {
+      return { status: "RETRY_EXHAUSTED", campaign, iterations, reason: "Lifecycle recovery cycle bound exhausted" };
+    }
     if (recovered.blockedReason || campaign.status === "BLOCKED") {
       await dependencies.checkpoint(campaign);
       return { status: "BLOCKED", campaign, iterations, reason: recovered.blockedReason ?? "Recovery did not clear all blockers" };
@@ -171,7 +176,11 @@ export async function runLifecycleLoop(
           get value() { return iterations; }, set value(value: number) { iterations = value; }
         });
         campaign = recovered.campaign;
+        if (!recovered.blockedReason && campaign.status !== "BLOCKED") recoveryCycles += 1;
         await dependencies.checkpoint(campaign);
+        if (recoveryCycles > dependencies.maxAttemptsPerPhase) {
+          return { status: "RETRY_EXHAUSTED", campaign, iterations, reason: "Lifecycle recovery cycle bound exhausted" };
+        }
         if (recovered.blockedReason || campaign.status === "BLOCKED") {
           return { status: "BLOCKED", campaign, iterations, reason: recovered.blockedReason ?? "Open blocker prevents phase advancement" };
         }
