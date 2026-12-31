@@ -91,6 +91,6 @@ describe("six-layer loop harness", () => {
       { checkpoint: async () => {}, maxAttemptsPerPhase: 1 }
     );
     expect(result.status).toBe("RETRY_EXHAUSTED");
-    expect(result.status === "COMPLETE" ? "" : result.reason).toContain("exactly the generated evidence");
+    expect(result.status === "COMPLETE" ? "" : result.reason).toContain("incomplete PASS coverage");
   });
 });
