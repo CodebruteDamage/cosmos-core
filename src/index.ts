@@ -5,6 +5,7 @@ export * from "./lifecycle/ownership";
 export * from "./lifecycle/loop";
 export * from "./adapters/neon-checkpoint";
 export * from "./governance/warp-gate";
+export * from "./governance/engine-authorization";
 export * from "./governance/policy-engine";
 export * from "./governance/identity";
 export * from "./governance/audit";
