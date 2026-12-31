@@ -88,6 +88,75 @@ async function executeWithTimeout(
   }
 }
 
+async function recoverOpenBlockers(
+  campaign: Campaign,
+  dependencies: LoopDependencies,
+  iterations: { value: number }
+): Promise<{ campaign: Campaign; blockedReason?: string }> {
+  const recovery = dependencies.recovery;
+  const openBlockers = campaign.blockers.filter(item => item.status !== "RESOLVED");
+  if (openBlockers.length === 0) return { campaign };
+  if (!recovery) return { campaign, blockedReason: "Open blocker requires an authorized recovery capability" };
+  if (!recovery.subject.trim() || !Number.isInteger(recovery.maxAttemptsPerBlocker) ||
+      recovery.maxAttemptsPerBlocker < 1) {
+    return { campaign, blockedReason: "Recovery configuration is invalid" };
+  }
+
+  for (const blocker of openBlockers) {
+    let resolved = false;
+    for (let attempt = 1; attempt <= recovery.maxAttemptsPerBlocker; attempt += 1) {
+      if (dependencies.signal?.aborted) return { campaign, blockedReason: "Recovery cancelled" };
+      iterations.value += 1;
+      try {
+        const requestId = `${campaign.id}:${blocker.id}:${campaign.revision}`;
+        await requireWarpGateAuthorization(recovery.authority, {
+          requestId,
+          subject: recovery.subject,
+          action: "REMEDIATE_BLOCKER",
+          resource: `campaign/${campaign.id}/blocker/${blocker.id}`,
+          scope: campaign.scopeSnapshot
+        });
+
+        const proposed = await recovery.remediate(campaign, blocker, attempt, dependencies.signal);
+        if (!Array.isArray(proposed) || proposed.length === 0) {
+          throw new Error("Remediation produced no evidence");
+        }
+        const attestation = await recovery.verify(campaign, blocker, proposed);
+        if (!attestation || !attestation.verificationRef.trim() ||
+            !Array.isArray(attestation.verifiedEvidenceIds) || attestation.verifiedEvidenceIds.length === 0) {
+          throw new Error("Independent remediation verification is missing");
+        }
+        const verifiedIds = new Set(attestation.verifiedEvidenceIds);
+        if (verifiedIds.size !== attestation.verifiedEvidenceIds.length ||
+            proposed.some(item => !verifiedIds.has(item.id)) ||
+            verifiedIds.size !== proposed.length) {
+          throw new Error("Verification attestation does not cover exactly the proposed evidence");
+        }
+
+        for (const item of proposed) {
+          const verified: Evidence = { ...item, verified: true, verificationRef: attestation.verificationRef };
+          validateExecutionResult({ evidence: [verified] }, blocker.phase);
+          campaign = recordEvidence(campaign, blocker.phase, verified);
+        }
+        campaign = resolveBlocker(campaign, blocker.id);
+        await dependencies.checkpoint(campaign);
+        resolved = true;
+        break;
+      } catch (error) {
+        await dependencies.checkpoint(campaign);
+        if (attempt === recovery.maxAttemptsPerBlocker) {
+          return {
+            campaign,
+            blockedReason: error instanceof Error ? error.message : "Authorized remediation failed"
+          };
+        }
+      }
+    }
+    if (!resolved) return { campaign, blockedReason: `Blocker ${blocker.id} remains unresolved` };
+  }
+  return { campaign };
+}
+
 /**
  * Bounded lifecycle controller. Only executor failures/timeouts are retried.
  * Invalid output and governance failures stop immediately; blockers are never
