@@ -57,6 +57,17 @@ describe("canonical engine registry", () => {
     expect(() => loadEngineRegistry(self)).toThrow("cannot depend on itself");
   });
 
+  it("rejects cyclic dependency graphs", () => {
+    const cyclic = {
+      ...base,
+      engines: [
+        { ...base.engines[0], dependencies: ["GATE"] },
+        { ...base.engines[1], dependencies: ["CORE"] }
+      ]
+    };
+    expect(() => loadEngineRegistry(cyclic)).toThrow("Dependency cycle detected");
+  });
+
   it("requires dependencies to be registered before a dependent engine", () => {
     const registry = loadEngineRegistry(base);
     expect(() => registerEngine(registry, "GATE")).toThrow("unregistered dependencies: CORE");
