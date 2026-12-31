@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createCampaign } from "../src/lifecycle/engine";
 import { runLifecycleLoop } from "../src/lifecycle/loop";
+import type { WarpGateAuthority } from "../src/governance/warp-gate";
 import type { Phase } from "../src/lifecycle/types";
 
 const criteria: Record<Phase, { id: string; description: string }[]> = {
