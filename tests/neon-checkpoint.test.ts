@@ -65,11 +65,21 @@ describe("Neon checkpoint adapter", () => {
     });
   });
 
-  it("rejects a stale revision instead of overwriting the current snapshot", async () => {
+  it("updates only from the expected revision and rejects stale writes", async () => {
     const repository = createNeonCheckpointRepository(fakeNeon());
     const campaign = createCampaign("neon-campaign", ["scope"], criteria);
     await repository.save(campaign, null);
-    const stale = await repository.save(campaign, null);
+
+    const next = structuredClone(campaign);
+    next.revision = campaign.revision + 1;
+    const updated = await repository.save(next, campaign.revision);
+    expect(updated.saved).toBe(true);
+    await expect(repository.load(campaign.id)).resolves.toMatchObject({
+      revision: next.revision,
+      state: next
+    });
+
+    const stale = await repository.save(next, campaign.revision);
     expect(stale).toMatchObject({ saved: false, reason: "REVISION_CONFLICT" });
   });
 });
