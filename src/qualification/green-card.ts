@@ -125,3 +125,34 @@ export function evaluateGreenCard(input: GreenCardInput): GreenCardResult {
         : "Critical governance failure or mandatory gate failure prevents qualification."
   };
 }
+
+
+/** Build the single final Green Card result from a completed unified campaign. */
+export function evaluateCampaignGreenCard(
+  campaign: import("../lifecycle/types").Campaign,
+  criticalGovernanceFailure = false
+): GreenCardResult {
+  if (campaign.status !== "COMPLETE") {
+    throw new Error("Green Card closure evaluation requires a completed lifecycle");
+  }
+  if (!campaign.greenCardCriteria) {
+    throw new Error("Green Card criteria were not established at lifecycle intake");
+  }
+  const evidence: GreenCardEvidence[] = Object.values(campaign.phases).flatMap(phase =>
+    phase.evidence.map(item => ({
+      id: item.id,
+      criterionId: item.criterionId,
+      kind: item.kind,
+      uri: item.uri,
+      verified: item.verified,
+      implementationEvidence: ["implementation", "test", "validation", "deployment", "runtime"].includes(item.kind),
+      verificationRef: item.uri,
+      recordedAt: item.recordedAt
+    }))
+  );
+  return evaluateGreenCard({
+    criteria: campaign.greenCardCriteria,
+    evidence,
+    criticalGovernanceFailure
+  });
+}
