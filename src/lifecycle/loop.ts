@@ -1,4 +1,5 @@
-import { addBlocker, advancePhase, recordEvidence } from "./engine";
+import { addBlocker, advancePhase, recordEvidence, resolveBlocker } from "./engine";
+import { requireWarpGateAuthorization, type WarpGateAuthority } from "../governance/warp-gate";
 import { evaluateCampaignGreenCard, type GreenCardResult } from "../qualification/green-card";
 import type { Blocker, Campaign, Evidence, Phase } from "./types";
 
@@ -12,6 +13,17 @@ export interface LoopDependencies {
   maxAttemptsPerPhase: number;
   timeoutMs?: number;
   signal?: AbortSignal;
+  /** Optional in-lifecycle recovery. If absent, blockers remain safely blocked. */
+  recovery?: {
+    authority: WarpGateAuthority;
+    subject: string;
+    maxAttemptsPerBlocker: number;
+    remediate(campaign: Campaign, blocker: Blocker, attempt: number, signal?: AbortSignal): Promise<readonly Evidence[]>;
+    verify(campaign: Campaign, blocker: Blocker, evidence: readonly Evidence[]): Promise<{
+      verifiedEvidenceIds: readonly string[];
+      verificationRef: string;
+    } | null>;
+  };
 }
 export type LoopResult =
   | { status: "COMPLETE"; campaign: Campaign; iterations: number; greenCard: GreenCardResult | null }
@@ -97,6 +109,15 @@ export async function runLifecycleLoop(
   let iterations = 0;
   await dependencies.checkpoint(campaign);
 
+  if (campaign.status === "BLOCKED") {
+    const recovered = await recoverOpenBlockers(campaign, dependencies, { get value() { return iterations; }, set value(value: number) { iterations = value; } });
+    campaign = recovered.campaign;
+    if (recovered.blockedReason || campaign.status === "BLOCKED") {
+      await dependencies.checkpoint(campaign);
+      return { status: "BLOCKED", campaign, iterations, reason: recovered.blockedReason ?? "Recovery did not clear all blockers" };
+    }
+  }
+
   while (campaign.status === "ACTIVE") {
     const phase = campaign.currentPhase;
     let advanced = false;
@@ -146,8 +167,18 @@ export async function runLifecycleLoop(
       }
 
       if (campaign.status === "BLOCKED") {
+        const recovered = await recoverOpenBlockers(campaign, dependencies, {
+          get value() { return iterations; }, set value(value: number) { iterations = value; }
+        });
+        campaign = recovered.campaign;
         await dependencies.checkpoint(campaign);
-        return { status: "BLOCKED", campaign, iterations, reason: "Open blocker prevents phase advancement" };
+        if (recovered.blockedReason || campaign.status === "BLOCKED") {
+          return { status: "BLOCKED", campaign, iterations, reason: recovered.blockedReason ?? "Open blocker prevents phase advancement" };
+        }
+        // Recovery is not phase completion. Re-run the phase executor and require
+        // the original phase exit gate to pass on the next bounded iteration.
+        advanced = false;
+        break;
       }
 
       const gate = advancePhase(campaign);
@@ -161,7 +192,16 @@ export async function runLifecycleLoop(
       await dependencies.checkpoint(campaign);
     }
 
-    if (!advanced) return { status: "RETRY_EXHAUSTED", campaign, iterations, reason: lastError };
+    if (!advanced && campaign.status === "ACTIVE") {
+      if (campaign.phases[campaign.currentPhase].status === "IN_PROGRESS" &&
+          campaign.blockers.every(item => item.status === "RESOLVED") &&
+          dependencies.recovery) {
+        // A verified recovery returned control to the same phase; continue its
+        // normal bounded execution in the outer lifecycle, not a second engine.
+        continue;
+      }
+      return { status: "RETRY_EXHAUSTED", campaign, iterations, reason: lastError };
+    }
   }
 
   return campaign.status === "COMPLETE"
