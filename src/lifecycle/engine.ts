@@ -1,4 +1,4 @@
-import { PHASES, type Campaign, type Evidence, type GateResult, type Phase, type PhaseRecord } from "./types";
+import { PHASES, type Campaign, type Evidence, type GateResult, type Phase, type PhaseRecord, type MissionState } from "./types";
 import type { GreenCardCriterion } from "../qualification/green-card";
 
 function createPhaseRecord(phase: Phase, criteria: Record<Phase, readonly { id: string; description: string }[]>): PhaseRecord {
@@ -8,6 +8,30 @@ function createPhaseRecord(phase: Phase, criteria: Record<Phase, readonly { id: 
     exitCriteria: criteria[phase].map(item => ({ ...item })),
     evidence: []
   };
+}
+
+/**
+ * SKYDIVE mission-state projection over the canonical Campaign.
+ * This is a read-only view: it creates no parallel state, transitions, or persistence.
+ */
+export function getMissionState(campaign: Campaign): MissionState {
+  if (campaign.status === "COMPLETE") return "closed";
+  if (campaign.status === "CANCELLED") return "cancelled";
+  if (campaign.status === "BLOCKED") {
+    return campaign.blockers.some(item => item.status !== "RESOLVED" && item.severity === "CRITICAL")
+      ? "escalated"
+      : "recovering";
+  }
+  switch (campaign.currentPhase) {
+    case "DISCOVERY": return "perceiving";
+    case "ARCHITECTURE": return "planning";
+    case "BUILD":
+    case "LOAD":
+    case "RELEASE": return "executing";
+    case "VALIDATION": return "verifying";
+    case "OPERATIONS":
+    case "LIFECYCLE": return "observing";
+  }
 }
 
 export function createCampaign(
