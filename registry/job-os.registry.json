@@ -1,0 +1,139 @@
+{
+  "registry_version": "0.1.0",
+  "registry_id": "COSMOS_JOB_OS",
+  "status": "RECONCILIATION_MANIFEST",
+  "canonical_repository": "CodebruteDamage/cosmos-core",
+  "governance": {
+    "build_procedure": "COSMOS_HOLY_CROSS",
+    "axioms": [
+      "AXIOM_6_NEVER_DUPLICATE",
+      "EVIDENCE_BEFORE_ADVANCEMENT",
+      "FROZEN_SCOPE",
+      "BLOCKERS_STOP_DEPENDENT_WORK",
+      "NO_UNVERIFIED_EXTERNAL_ACTIONS"
+    ],
+    "green_card": "Requires implemented, tested, evidence-backed qualification; this manifest is not a Green Card."
+  },
+  "product_scope": {
+    "product": "COSMOS Job OS",
+    "included_workflows": [
+      "JOB_OPS",
+      "CAREER_DEVELOPMENT_OPS"
+    ],
+    "monitoring_interface": "COSMOS_FORCE_3D",
+    "interface_status": "DEFERRED_UNTIL_REGISTRY_AND_EVENT_FLOW_ARE_VALIDATED",
+    "out_of_scope": [
+      {
+        "component": "MICRO_STORES",
+        "source_repository": "CodebruteDamage/cosmos-alien-mind",
+        "treatment": "PRESERVE_IN_SOURCE_REPOSITORY; DO_NOT_IMPORT_OR_MODIFY_AS_PART_OF_JOB_OS"
+      }
+    ]
+  },
+  "canonical_entities": [
+    "candidate_profile",
+    "cv_version",
+    "evidence_item",
+    "employer",
+    "job_source",
+    "vacancy",
+    "application",
+    "communication",
+    "interview",
+    "career_skill",
+    "development_task",
+    "automation_run",
+    "blocker",
+    "approval",
+    "audit_event"
+  ],
+  "existing_reusable_assets": [
+    {
+      "id": "cosmos_core_lifecycle",
+      "repository": "CodebruteDamage/cosmos-core",
+      "paths": [
+        "src/lifecycle/engine.ts",
+        "src/lifecycle/types.ts",
+        "tests/lifecycle.test.ts"
+      ],
+      "status": "EXISTS; REUSE",
+      "verified_capabilities": [
+        "scope_snapshot",
+        "criterion_mapped_evidence_gate",
+        "blocker_handling",
+        "phase_advancement_gate",
+        "duplicate_evidence_and_blocker_id_rejection"
+      ]
+    },
+    {
+      "id": "prima_job_ops_persistence_and_intake",
+      "repository": "CodebruteDamage/cosmos-alien-mind",
+      "paths": [
+        "prima_registry.json",
+        "lib/db.ts",
+        "lib/prima-auth.ts",
+        "db/schema.sql",
+        "app/api/prima/jobs/route.ts"
+      ],
+      "status": "EXISTS_IN_SOURCE; RUNTIME_AND_DATABASE_DEPLOYMENT_NOT_VERIFIED",
+      "verified_capabilities": [
+        "neon_database_adapter",
+        "applicant_intake_endpoint",
+        "applicant_and_job_schema_definitions",
+        "application_schema_definition",
+        "audit_event_schema_definition",
+        "server_side_access_guard"
+      ],
+      "limitations": [
+        "job_discovery_not_verified",
+        "external_application_submission_not_implemented_in_inspected_route",
+        "recruiter_monitoring_not_verified",
+        "calendar_booking_not_verified",
+        "authentication_is_shared_token_guard_not_verified_user_identity"
+      ]
+    }
+  ],
+  "qualification_policy": {
+    "basic_salary_target_php_monthly": 40000,
+    "salary_at_or_above_target": "PREFERRED",
+    "salary_below_target": "CONDITIONAL_REVIEW",
+    "salary_undisclosed": "CONDITIONAL_UNVERIFIED",
+    "salary_is_not_the_only_eligibility_factor": true
+  },
+  "application_evidence_states": [
+    "PREPARED",
+    "AWAITING_APPROVAL",
+    "ATTEMPTED",
+    "REACHED_SUBMISSION_STEP",
+    "CONFIRMED_SUBMITTED",
+    "SUBMISSION_FAILED"
+  ],
+  "deduplication_keys": {
+    "vacancy": [
+      "normalized_employer",
+      "normalized_role",
+      "location_or_remote_scope",
+      "source_external_id_when_available"
+    ],
+    "application": [
+      "candidate_id",
+      "canonical_vacancy_id"
+    ]
+  },
+  "reconciliation_rules": [
+    "Prescan this registry and source repositories before adding a capability.",
+    "Reuse exact matches and adapt close matches before creating new components.",
+    "Keep one canonical Job OS registry in this repository.",
+    "Keep source implementation provenance until migration and parity tests pass.",
+    "Do not delete or rewrite source assets during reconciliation.",
+    "Do not report a submission, reply, interview, database connection, or deployment without provider evidence.",
+    "Do not import Micro Stores into Job OS."
+  ],
+  "next_gates": [
+    "Review this manifest against the existing PRIMA Job Ops source.",
+    "Verify the Neon schema is applied and the database is reachable without exposing credentials.",
+    "Define and test migration of Job Ops records into the canonical registry.",
+    "Integrate lifecycle campaign state with durable persistence.",
+    "Add registry and integration tests before dashboard work."
+  ]
+}
