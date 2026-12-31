@@ -54,7 +54,7 @@ describe("six-layer loop harness", () => {
       "schedule:DISCOVERY", "generate:DISCOVERY", "evaluate:DISCOVERY",
       "remember:DISCOVERY", "optimize:DISCOVERY"
     ]);
-    expect(instruction).toBe("Improve after LIFECYCLE");
+    expect(instruction).toBe("Improve after OPERATIONS");
   });
 
   it("rejects scheduler scope expansion before generation", async () => {
