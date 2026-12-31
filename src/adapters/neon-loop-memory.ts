@@ -53,8 +53,8 @@ export function createLoopMemoryAdapter(dependencies: LoopMemoryDependencies) {
   return async (
     campaign: Campaign,
     phase: Phase,
-    task: ScheduledLoopTask,
     attempt: number,
+    task: ScheduledLoopTask,
     generated: PhaseExecutionResult,
     evaluation: LoopEvaluation
   ): Promise<LoopMemoryReceipt> => {
