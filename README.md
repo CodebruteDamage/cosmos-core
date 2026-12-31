@@ -28,5 +28,14 @@ A single campaign record owns the scope snapshot, phase state, dependencies, evi
 ## Initial delivery boundary
 This repository is the target for the unified lifecycle core. Existing COSMOS repositories remain authoritative for their current capabilities and must be inspected and reused where applicable; this repository must not clone or replace them. UI boards and commercialization features are deferred until the lifecycle foundation is implemented and verified.
 
+## Engine registry integration
+
+- `src/registry/engines.json` is the canonical metadata inventory.
+- `src/registry/engine-registry.ts` validates registry structure, unique identities, maturity values and dependency graphs.
+- Campaigns record registered engine metadata through `registerCampaignEngine`.
+- Registration is metadata-only. It does not execute engines, mark capabilities as implemented, or authorize consequential actions.
+- Dependencies must be registered before dependent engines.
+- WARP GATE remains the authorization authority; registry membership cannot grant permission.
+
 ## Current status
-Repository initialized. The implementation is not yet qualified. Do not interpret this README or a successful commit as a Green Card, deployment approval, or production readiness.
+The canonical registry and campaign-level metadata registration are implemented on the feature branch. Automated typecheck and regression results remain pending. The implementation is not qualified. Do not interpret this README, registry membership, or a successful commit as a Green Card, deployment approval, or production readiness.

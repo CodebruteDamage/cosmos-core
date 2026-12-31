@@ -1,4 +1,5 @@
 import { PHASES, type Campaign, type Evidence, type GateResult, type Phase } from "./types";
+import { registerEngine, type EngineRegistry } from "../registry/engine-registry";
 
 export function createCampaign(
   id: string,
@@ -6,12 +7,39 @@ export function createCampaign(
   criteria: Record<Phase, readonly { id: string; description: string }[]>
 ): Campaign {
   if (!id.trim() || approvedScope.length === 0) throw new Error("Campaign ID and approved scope are required");
-  const phases = Object.fromEntries(PHASES.map(phase => [phase, {
-    phase, status: "PENDING", exitCriteria: criteria[phase].map(x => ({ ...x })), evidence: []
-  }])) as Campaign["phases"];
+  const phases = {} as Campaign["phases"];
+  for (const phase of PHASES) {
+    phases[phase] = {
+      phase, status: "PENDING", exitCriteria: criteria[phase].map(x => ({ ...x })), evidence: []
+    };
+  }
   return {
     id, scopeSnapshot: Object.freeze([...new Set(approvedScope)]), scopeFrozen: true,
-    status: "ACTIVE", currentPhase: "DISCOVERY", phases, blockers: [], revision: 0
+    status: "ACTIVE", currentPhase: "DISCOVERY", phases, blockers: [], registeredEngines: [], revision: 0
+  };
+}
+
+/**
+ * Attach validated engine metadata to a campaign.
+ * This records registration only; it never executes the engine or authorizes actions.
+ */
+export function registerCampaignEngine(
+  campaign: Campaign,
+  registry: EngineRegistry,
+  engineId: string
+): Campaign {
+  if (campaign.status !== "ACTIVE") {
+    throw new Error(`Cannot register engines while campaign is ${campaign.status}`);
+  }
+  const registration = registerEngine(
+    registry,
+    engineId,
+    campaign.registeredEngines.map(engine => engine.id)
+  );
+  return {
+    ...campaign,
+    registeredEngines: [...campaign.registeredEngines, registration],
+    revision: campaign.revision + 1
   };
 }
 
