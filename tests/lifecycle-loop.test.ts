@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createCampaign } from "../../src/lifecycle/engine";
-import { runLifecycleLoop } from "../../src/lifecycle/loop";
-import type { Phase } from "../../src/lifecycle/types";
+import { createCampaign } from "../src/lifecycle/engine";
+import { runLifecycleLoop } from "../src/lifecycle/loop";
+import type { Phase } from "../src/lifecycle/types";
 
-const criteria = {
+const criteria: Record<Phase, { id: string; description: string }[]> = {
   DISCOVERY: [{ id: "d", description: "discover" }],
   ARCHITECTURE: [{ id: "a", description: "architect" }],
   BUILD: [{ id: "b", description: "build" }],
@@ -12,7 +12,7 @@ const criteria = {
   RELEASE: [{ id: "r", description: "release" }],
   OPERATIONS: [{ id: "o", description: "operate" }],
   LIFECYCLE: [{ id: "x", description: "maintain" }]
-} satisfies Record<Phase, { id: string; description: string }[]>;
+};
 
 function campaign() { return createCampaign("loop-test", ["approved-scope"], criteria); }
 function evidence(phase: Phase, attempt: number) {
