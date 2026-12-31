@@ -1,3 +1,5 @@
+import type { GreenCardCriterion } from "../qualification/green-card";
+
 export const PHASES = [
   "DISCOVERY", "ARCHITECTURE", "BUILD", "LOAD",
   "VALIDATION", "RELEASE", "OPERATIONS", "LIFECYCLE"
@@ -6,6 +8,9 @@ export const PHASES = [
 export type Phase = typeof PHASES[number];
 export type PhaseStatus = "PENDING" | "IN_PROGRESS" | "BLOCKED" | "PASSED" | "FAILED";
 export type BlockerSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+/** SKYDIVE mission semantics projected from the single Campaign state; not a second state machine. */
+export type MissionState = "perceiving" | "planning" | "executing" | "observing" | "verifying" | "recovering" | "escalated" | "closed" | "cancelled";
 
 export interface ExitCriterion {
   id: string;
@@ -18,6 +23,8 @@ export interface Evidence {
   kind: string;
   uri: string;
   verified: boolean;
+  /** Trusted verifier attestation reference, present for independently verified recovery evidence. */
+  verificationRef?: string;
   recordedAt: string;
 }
 
@@ -47,6 +54,8 @@ export interface Campaign {
   phases: Record<Phase, PhaseRecord>;
   blockers: Blocker[];
   revision: number;
+  /** Immutable Green Card qualification criteria established at intake. */
+  greenCardCriteria?: readonly GreenCardCriterion[];
 }
 
 export type GateResult =

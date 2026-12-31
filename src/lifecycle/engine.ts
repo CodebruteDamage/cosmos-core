@@ -1,17 +1,65 @@
-import { PHASES, type Campaign, type Evidence, type GateResult, type Phase } from "./types";
+import { PHASES, type Campaign, type Evidence, type GateResult, type Phase, type PhaseRecord, type MissionState } from "./types";
+import type { GreenCardCriterion } from "../qualification/green-card";
+
+function createPhaseRecord(phase: Phase, criteria: Record<Phase, readonly { id: string; description: string }[]>): PhaseRecord {
+  return {
+    phase,
+    status: phase === "DISCOVERY" ? "IN_PROGRESS" : "PENDING",
+    exitCriteria: criteria[phase].map(item => ({ ...item })),
+    evidence: []
+  };
+}
+
+/**
+ * SKYDIVE mission-state projection over the canonical Campaign.
+ * This is a read-only view: it creates no parallel state, transitions, or persistence.
+ */
+export function getMissionState(campaign: Campaign): MissionState {
+  if (campaign.status === "COMPLETE") return "closed";
+  if (campaign.status === "CANCELLED") return "cancelled";
+  if (campaign.status === "BLOCKED") {
+    return campaign.blockers.some(item => item.status !== "RESOLVED" && item.severity === "CRITICAL")
+      ? "escalated"
+      : "recovering";
+  }
+  switch (campaign.currentPhase) {
+    case "DISCOVERY": return "perceiving";
+    case "ARCHITECTURE": return "planning";
+    case "BUILD":
+    case "LOAD":
+    case "RELEASE": return "executing";
+    case "VALIDATION": return "verifying";
+    case "OPERATIONS":
+    case "LIFECYCLE": return "observing";
+  }
+}
 
 export function createCampaign(
   id: string,
   approvedScope: readonly string[],
-  criteria: Record<Phase, readonly { id: string; description: string }[]>
+  criteria: Record<Phase, readonly { id: string; description: string }[]>,
+  greenCardCriteria?: readonly GreenCardCriterion[]
 ): Campaign {
   if (!id.trim() || approvedScope.length === 0) throw new Error("Campaign ID and approved scope are required");
-  const phases = Object.fromEntries(PHASES.map(phase => [phase, {
-    phase, status: "PENDING", exitCriteria: criteria[phase].map(x => ({ ...x })), evidence: []
-  }])) as Campaign["phases"];
+  if (greenCardCriteria && (greenCardCriteria.length === 0 || !greenCardCriteria.some(item => item.mandatory))) {
+    throw new Error("Green Card intake requires at least one mandatory criterion");
+  }
+  const phases: Campaign["phases"] = {
+    DISCOVERY: createPhaseRecord("DISCOVERY", criteria),
+    ARCHITECTURE: createPhaseRecord("ARCHITECTURE", criteria),
+    BUILD: createPhaseRecord("BUILD", criteria),
+    LOAD: createPhaseRecord("LOAD", criteria),
+    VALIDATION: createPhaseRecord("VALIDATION", criteria),
+    RELEASE: createPhaseRecord("RELEASE", criteria),
+    OPERATIONS: createPhaseRecord("OPERATIONS", criteria),
+    LIFECYCLE: createPhaseRecord("LIFECYCLE", criteria)
+  };
   return {
     id, scopeSnapshot: Object.freeze([...new Set(approvedScope)]), scopeFrozen: true,
-    status: "ACTIVE", currentPhase: "DISCOVERY", phases, blockers: [], revision: 0
+    status: "ACTIVE", currentPhase: "DISCOVERY", phases, blockers: [], revision: 0,
+    ...(greenCardCriteria ? { greenCardCriteria: Object.freeze(greenCardCriteria.map(item => ({
+      ...item, requiredEvidenceKinds: Object.freeze([...item.requiredEvidenceKinds])
+    }))) } : {})
   };
 }
 
