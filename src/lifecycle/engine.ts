@@ -1,5 +1,6 @@
 import { PHASES, type Campaign, type Evidence, type GateResult, type Phase, type PhaseRecord, type MissionState } from "./types";
 import type { GreenCardCriterion } from "../qualification/green-card";
+import { registerEngine, type EngineRegistry } from "../registry/engine-registry";
 
 function createPhaseRecord(phase: Phase, criteria: Record<Phase, readonly { id: string; description: string }[]>): PhaseRecord {
   return {
@@ -56,10 +57,35 @@ export function createCampaign(
   };
   return {
     id, scopeSnapshot: Object.freeze([...new Set(approvedScope)]), scopeFrozen: true,
-    status: "ACTIVE", currentPhase: "DISCOVERY", phases, blockers: [], revision: 0,
+    status: "ACTIVE", currentPhase: "DISCOVERY", phases, blockers: [], registeredEngines: [], revision: 0,
     ...(greenCardCriteria ? { greenCardCriteria: Object.freeze(greenCardCriteria.map(item => ({
       ...item, requiredEvidenceKinds: Object.freeze([...item.requiredEvidenceKinds])
     }))) } : {})
+  };
+}
+
+
+/**
+ * Attach validated engine metadata to a campaign.
+ * Registration is metadata-only and never executes an engine or authorizes actions.
+ */
+export function registerCampaignEngine(
+  campaign: Campaign,
+  registry: EngineRegistry,
+  engineId: string
+): Campaign {
+  if (campaign.status !== "ACTIVE") {
+    throw new Error(`Cannot register engines while campaign is ${campaign.status}`);
+  }
+  const registration = registerEngine(
+    registry,
+    engineId,
+    campaign.registeredEngines.map(engine => engine.id)
+  );
+  return {
+    ...campaign,
+    registeredEngines: [...campaign.registeredEngines, registration],
+    revision: campaign.revision + 1
   };
 }
 
