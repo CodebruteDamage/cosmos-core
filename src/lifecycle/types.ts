@@ -9,6 +9,9 @@ export type Phase = typeof PHASES[number];
 export type PhaseStatus = "PENDING" | "IN_PROGRESS" | "BLOCKED" | "PASSED" | "FAILED";
 export type BlockerSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
+/** SKYDIVE mission semantics projected from the single Campaign state; not a second state machine. */
+export type MissionState = "perceiving" | "planning" | "executing" | "observing" | "verifying" | "recovering" | "escalated" | "closed" | "cancelled";
+
 export interface ExitCriterion {
   id: string;
   description: string;
