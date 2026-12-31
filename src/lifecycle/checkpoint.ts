@@ -81,7 +81,8 @@ export function validateCampaignSnapshot(value: unknown, expectedCampaignId?: st
         !isString(engine.kind) || !engine.kind.trim() ||
         !["implemented", "partial_implementation", "prototype", "architecture", "concept", "unverified"].includes(String(engine.sourceStatus)) ||
         engine.registrationStatus !== "REGISTERED" || !Array.isArray(engine.dependencies) ||
-        !engine.dependencies.every(isString) ||
+        !engine.dependencies.every(item => isString(item) && item.trim()) ||
+        new Set(engine.dependencies).size !== engine.dependencies.length ||
         (engine.owner !== undefined && (!isString(engine.owner) || !engine.owner.trim()))) {
       throw new CheckpointCorruptionError("Lifecycle checkpoint has an invalid registered-engine record");
     }
