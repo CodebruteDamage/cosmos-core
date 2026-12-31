@@ -21,6 +21,7 @@ export interface GreenCardInput {
   criteria: readonly GreenCardCriterion[];
   evidence: readonly GreenCardEvidence[];
   criticalGovernanceFailure: boolean;
+  failedCriterionIds?: readonly string[];
 }
 
 export interface GreenCardGateResult {
@@ -44,7 +45,7 @@ export interface GreenCardResult {
 export function evaluateGreenCard(input: GreenCardInput): GreenCardResult {
   const ids = new Set<string>();
   for (const criterion of input.criteria) {
-    if (!criterion.id.trim() || ids.has(criterion.id)) {
+    if (!criterion.id.trim() || !criterion.description.trim() || ids.has(criterion.id)) {
       throw new Error("Green Card criteria must have unique, non-empty IDs");
     }
     ids.add(criterion.id);
@@ -68,14 +69,17 @@ export function evaluateGreenCard(input: GreenCardInput): GreenCardResult {
     const matched = input.evidence.filter(item =>
       item.criterionId === criterion.id && item.verified && item.implementationEvidence
     );
-    const state: GateState = matched.length > 0 ? "PASSED" : "PENDING";
+    const explicitlyFailed = input.failedCriterionIds?.includes(criterion.id) ?? false;
+    const state: GateState = explicitlyFailed ? "FAILED" : matched.length > 0 ? "PASSED" : "PENDING";
     return {
       criterionId: criterion.id,
       state,
       evidenceIds: matched.map(item => item.id),
       reason: state === "PASSED"
         ? "Verified implementation evidence present"
-        : "Verified implementation evidence is missing"
+        : state === "FAILED"
+          ? "Criterion explicitly failed validation"
+          : "Verified implementation evidence is missing"
     };
   });
 
