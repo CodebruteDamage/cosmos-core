@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addBlocker, advancePhase, assertScopeWithinSnapshot, createCampaign, recordEvidence, resolveBlocker } from "../src/lifecycle/engine";
+import { addBlocker, advancePhase, assertScopeWithinSnapshot, createCampaign, getMissionState, recordEvidence, resolveBlocker } from "../src/lifecycle/engine";
 import type { Phase } from "../src/lifecycle/types";
 
 const criteria = {
