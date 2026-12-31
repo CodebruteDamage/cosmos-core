@@ -38,6 +38,8 @@ export interface PhaseRecord {
   completedAt?: string;
 }
 
+import type { RegisteredEngine } from "../registry/engine-registry";
+
 export interface Campaign {
   id: string;
   scopeSnapshot: readonly string[];
@@ -46,6 +48,7 @@ export interface Campaign {
   currentPhase: Phase;
   phases: Record<Phase, PhaseRecord>;
   blockers: Blocker[];
+  registeredEngines: RegisteredEngine[];
   revision: number;
 }
 
