@@ -45,3 +45,9 @@ This repository is the target for the unified lifecycle core. Existing COSMOS re
 
 ## Qualification
 A successful typecheck or test run is not a Green Card, deployment approval, or production readiness. Qualification requires passing CI, verified evidence, and an actual WARP GATE authority integration.
+
+## Six-layer loop and harness adapter
+
+The optional `runHarnessedLifecycleLoop` composes the existing canonical lifecycle loop with injected scheduling, generation, independent evaluation, memory, and optimization adapters. The scheduler is restricted to the campaign's current phase and frozen scope. Evaluator attestations must reference generated evidence; only accepted evidence is passed to the canonical phase gate. Complete generation/evaluation records are sent to the memory adapter before optimization, including failed evaluations. Optimized instructions are supplied to the next execution cycle.
+
+This is an integration boundary, not a claim that production adapters are connected. Durable memory, authenticated independent evaluation, scheduler reliability, and optimizer safety must be implemented and verified by the host application. The harness does not grant authorization, bypass WARP GATE, select arbitrary phases, or issue a Green Card.

@@ -11,3 +11,5 @@ export * from "./governance/audit";
 export * from "./governance/decision-service";
 export * from "./qualification/green-card";
 export * from "./qualification/blueprint-policy";
+export * from "./lifecycle/harness";
+export * from "./adapters/neon-loop-memory";
