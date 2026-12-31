@@ -20,6 +20,8 @@ export interface Evidence {
   kind: string;
   uri: string;
   verified: boolean;
+  /** Trusted verifier attestation reference, present for independently verified recovery evidence. */
+  verificationRef?: string;
   recordedAt: string;
 }
 
