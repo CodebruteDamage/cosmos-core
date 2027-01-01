@@ -8,6 +8,9 @@ export interface PhaseExecutionResult {
   blockers?: readonly Blocker[];
 }
 export interface LoopDependencies {
+  /** Required authority for every phase execution; no executor runs before an ALLOW. */
+  authority: WarpGateAuthority;
+  subject: string;
   executePhase(campaign: Campaign, phase: Phase, attempt: number, signal?: AbortSignal): Promise<PhaseExecutionResult>;
   checkpoint(campaign: Campaign): Promise<void>;
   maxAttemptsPerPhase: number;
@@ -166,6 +169,9 @@ export async function runLifecycleLoop(
   initial: Campaign,
   dependencies: LoopDependencies
 ): Promise<LoopResult> {
+  if (typeof dependencies.subject !== "string" || !dependencies.subject.trim()) {
+    throw new Error("Lifecycle execution subject is required");
+  }
   if (!Number.isInteger(dependencies.maxAttemptsPerPhase) || dependencies.maxAttemptsPerPhase < 1) {
     throw new Error("maxAttemptsPerPhase must be a positive integer");
   }
@@ -202,6 +208,22 @@ export async function runLifecycleLoop(
         return { status: "BLOCKED", campaign, iterations, reason: "Lifecycle execution cancelled" };
       }
       iterations += 1;
+      // Authorization is a hard precondition, not a retryable executor failure.
+      // A missing, denied, expired or unverifiable decision stops before side effects.
+      try {
+        await requireWarpGateAuthorization(dependencies.authority, {
+          requestId: `${campaign.id}:${phase}:${campaign.revision}:${attempt}`,
+          subject: dependencies.subject,
+          action: `EXECUTE_${phase}`,
+          resource: `campaign/${campaign.id}/phase/${phase}`,
+          scope: campaign.scopeSnapshot
+        });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : "WARP GATE authorization failed";
+        await dependencies.checkpoint(campaign);
+        return { status: "BLOCKED", campaign, iterations, reason };
+      }
+
       let result: PhaseExecutionResult;
       try {
         result = await executeWithTimeout(campaign, phase, attempt, dependencies);
