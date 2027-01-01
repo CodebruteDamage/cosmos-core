@@ -2,7 +2,7 @@ name: COSMOS Core CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**']
   pull_request:
     branches: [main]
 
@@ -23,5 +23,7 @@ jobs:
         run: npm install
       - name: Typecheck
         run: npm run typecheck
+      - name: Build package
+        run: npm run build
       - name: Lifecycle regression tests
         run: npm test

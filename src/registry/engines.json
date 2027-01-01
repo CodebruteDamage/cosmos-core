@@ -1,0 +1,480 @@
+{
+  "registry_version": "1.0.0",
+  "registry_id": "COSMOS_FLAGSHIP_ENGINE_REGISTRY",
+  "repository": "CodebruteDamage/cosmos-core",
+  "branch": "feat/stage4-governance-registry-integration",
+  "purpose": "Canonical inventory of COSMOS flagship engines, architectures and capability domains. This registry records identity, icon, documented responsibility, feature scope, evidence source and implementation maturity without creating duplicate implementations.",
+  "governance": {
+    "axiom_6": "NEVER_DUPLICATE",
+    "rules": [
+      "Prescan the registry and source repositories before adding or changing an engine.",
+      "Reuse an exact implementation; adapt a close match; add only when no suitable implementation exists.",
+      "A registry entry is not proof that its features are implemented.",
+      "Only source-backed and tested functionality may be marked implemented.",
+      "Keep architecture, prototype, partial implementation and verified implementation states distinct.",
+      "WARP GATE remains the authorization authority for consequential execution.",
+      "Keep work inside approved scope; defer out-of-scope branches."
+    ],
+    "status_definitions": {
+      "implemented": "Implementation is present in inspected source. This does not independently mean production-ready.",
+      "partial_implementation": "Some listed capabilities are implemented; the full documented scope is not verified as complete.",
+      "prototype": "A prototype or engineering concept is documented or present, but production readiness is not established.",
+      "architecture": "Architecture or workflow is documented; implementation is not verified.",
+      "concept": "Named capability or intended responsibility; implementation is not verified.",
+      "unverified": "Insufficient source evidence to assign a stronger maturity state."
+    }
+  },
+  "engines": [
+    {
+      "id": "COSMOS_CORE",
+      "name": "COSMOS Core",
+      "icon": "brain-circuit",
+      "kind": "core",
+      "status": "implemented",
+      "responsibility": "Own the unified, governed campaign lifecycle.",
+      "features": [
+        "Campaign creation",
+        "Frozen scope snapshot",
+        "Criterion-mapped evidence recording",
+        "Evidence-gated phase advancement",
+        "Blocker registration and resolution",
+        "Eight lifecycle phases"
+      ],
+      "evidence": [
+        "src/lifecycle/engine.ts",
+        "src/lifecycle/types.ts",
+        "tests/lifecycle.test.ts"
+      ],
+      "repository": "CodebruteDamage/cosmos-core"
+    },
+    {
+      "id": "WARP_GATE",
+      "name": "WARP GATE",
+      "icon": "shield-check",
+      "kind": "governance",
+      "status": "prototype",
+      "responsibility": "Sole authorization and policy authority for consequential execution.",
+      "features": [
+        "Execution authorization",
+        "Policy controls",
+        "Session and execution state",
+        "Provider protocol boundary",
+        "Evidence capture",
+        "Approval gating"
+      ],
+      "evidence": [
+        "CodebruteDamage/Guardrails: PORTFOLIO.md"
+      ],
+      "repository": "CodebruteDamage/Guardrails",
+      "note": "Portfolio describes a development prototype. Full source and runtime behavior were not verified in this prescan."
+    },
+    {
+      "id": "PRIMA_BUILD_COORDINATOR",
+      "name": "PRIMA Build Coordinator",
+      "icon": "git-branch",
+      "kind": "orchestration",
+      "status": "architecture",
+      "responsibility": "Coordinate the COSMOS Core lifecycle while preserving WARP GATE authority.",
+      "features": [
+        "Lifecycle coordination",
+        "Phase and milestone tracking",
+        "Blocker coordination",
+        "Evidence checkpoint coordination",
+        "Governed build progression"
+      ],
+      "evidence": [
+        "CodebruteDamage/cosmos-core: README.md"
+      ],
+      "repository": "CodebruteDamage/cosmos-core",
+      "note": "Keep this identity distinct from the PRIMA Unified System application in Alien Mind."
+    },
+    {
+      "id": "PRIMA_JOB_OPS",
+      "name": "PRIMA Job Ops",
+      "icon": "briefcase-business",
+      "kind": "application_capability",
+      "status": "partial_implementation",
+      "responsibility": "Evidence-first applicant intake and applicant status tracking.",
+      "features": [
+        "Resume intake",
+        "Evidence-term extraction",
+        "Applicant status tracking",
+        "Job workflow foundation"
+      ],
+      "evidence": [
+        "CodebruteDamage/cosmos-alien-mind: README.md",
+        "prima_registry.json",
+        "app/api/prima/jobs"
+      ],
+      "repository": "CodebruteDamage/cosmos-alien-mind",
+      "note": "Job discovery, source verification, match evaluation, submission and recruiter/calendar integrations are explicitly not complete in the README."
+    },
+    {
+      "id": "MICRO_STORES",
+      "name": "Micro Stores",
+      "icon": "store",
+      "kind": "application_capability",
+      "status": "partial_implementation",
+      "responsibility": "Inventory and recorded-sales operations.",
+      "features": [
+        "Inventory creation",
+        "Sale recording",
+        "Stock decrement on sale",
+        "Revenue and gross-profit calculation",
+        "Reorder-level tracking"
+      ],
+      "evidence": [
+        "CodebruteDamage/cosmos-alien-mind: README.md",
+        "prima_registry.json",
+        "app/api/prima/stores",
+        "db/schema.sql"
+      ],
+      "repository": "CodebruteDamage/cosmos-alien-mind",
+      "note": "Only documented and source-backed operations should be treated as implemented; do not infer a complete POS product."
+    },
+    {
+      "id": "HOLY_CROSS",
+      "name": "COSMOS Holy Cross",
+      "icon": "cross",
+      "kind": "flagship_architecture",
+      "status": "partial_implementation",
+      "responsibility": "Governed end-to-end mission execution through connected reusable lifecycle phases.",
+      "features": [
+        "Mission intake",
+        "Lifecycle phases and milestones",
+        "Blocker handling",
+        "COSMAXX optimization integration",
+        "Evidence validation",
+        "WARP GATE authorization",
+        "GREEN CARD qualification"
+      ],
+      "evidence": [
+        "src/lifecycle/engine.ts",
+        "src/lifecycle/loop.ts",
+        "src/lifecycle/checkpoint.ts",
+        "src/governance/engine-authorization.ts",
+        "src/qualification/green-card.ts",
+        "tests/lifecycle-loop.test.ts",
+        "tests/engine-authorization.test.ts",
+        "tests/checkpoint.test.ts"
+      ],
+      "note": "The existing COSMOS Core campaign lifecycle provides reusable phase progression, bounded execution, blocker handling, checkpoint validation, WARP GATE authorization boundaries and Green Card qualification. This is a partial implementation of Holy Cross, not a complete end-to-end flagship runtime. Separate milestone semantics and COSMAXX optimization integration are not implemented here; production WARP GATE transport and authenticated authority responses remain unverified."
+    },
+    {
+      "id": "COSMAXX",
+      "name": "COSMAXX",
+      "icon": "infinity",
+      "kind": "optimization",
+      "status": "concept",
+      "responsibility": "Reusable optimization and improvement capability within governed workflows.",
+      "features": [
+        "Optimization analysis",
+        "Efficiency improvement",
+        "Lifecycle feedback",
+        "Reusable improvement recommendations"
+      ],
+      "evidence": [
+        "User-defined COSMOS engine catalogue in conversation context"
+      ]
+    },
+    {
+      "id": "CRAFT",
+      "name": "CRAFT",
+      "icon": "hammer",
+      "kind": "capability",
+      "status": "concept",
+      "responsibility": "Build and craft implementation assets within an approved scope.",
+      "features": [
+        "Build planning",
+        "Artifact construction",
+        "Incremental implementation",
+        "Build handoff"
+      ],
+      "evidence": [
+        "User-defined COSMOS engine catalogue in conversation context"
+      ]
+    },
+    {
+      "id": "SHAPE",
+      "name": "SHAPE",
+      "icon": "shapes",
+      "kind": "capability",
+      "status": "concept",
+      "responsibility": "Structure requirements, system boundaries and solution form.",
+      "features": [
+        "Requirement shaping",
+        "Boundary definition",
+        "Architecture structuring",
+        "Acceptance criteria"
+      ],
+      "evidence": [
+        "User-defined COSMOS engine catalogue in conversation context"
+      ]
+    },
+    {
+      "id": "DISCOVERY",
+      "name": "Discovery",
+      "icon": "compass",
+      "kind": "capability",
+      "status": "concept",
+      "responsibility": "Discover requirements, evidence, dependencies and existing assets.",
+      "features": [
+        "Requirement discovery",
+        "Repository prescan",
+        "Dependency identification",
+        "Evidence collection"
+      ],
+      "evidence": [
+        "COSMOS Core lifecycle documentation",
+        "User-defined COSMOS engine catalogue"
+      ]
+    },
+    {
+      "id": "BENCHMARK",
+      "name": "Benchmark",
+      "icon": "chart-no-axes-combined",
+      "kind": "capability",
+      "status": "concept",
+      "responsibility": "Measure systems and compare results against explicit criteria.",
+      "features": [
+        "Baseline measurement",
+        "Performance comparison",
+        "Regression measurement",
+        "Results reporting"
+      ],
+      "evidence": [
+        "User-defined COSMOS engine catalogue in conversation context"
+      ]
+    },
+    {
+      "id": "DEFENDER",
+      "name": "DEFENDER",
+      "icon": "shield",
+      "kind": "security",
+      "status": "concept",
+      "responsibility": "Security monitoring and defensive analysis.",
+      "features": [
+        "Threat-signal review",
+        "Security posture checks",
+        "Defensive findings",
+        "Escalation recommendations"
+      ],
+      "evidence": [
+        "User-defined COSMOS engine catalogue in conversation context"
+      ]
+    },
+    {
+      "id": "FORCEFIELD",
+      "name": "FORCEFIELD",
+      "icon": "shield-ellipsis",
+      "kind": "security",
+      "status": "concept",
+      "responsibility": "Protect system boundaries and enforce defensive controls.",
+      "features": [
+        "Boundary protection",
+        "Input validation",
+        "Policy enforcement support",
+        "Isolation recommendations"
+      ],
+      "evidence": [
+        "User-defined COSMOS engine catalogue in conversation context"
+      ]
+    },
+    {
+      "id": "DETOX",
+      "name": "DETOX",
+      "icon": "filter",
+      "kind": "quality_security",
+      "status": "concept",
+      "responsibility": "Identify and remove redundant, conflicting or unsafe system elements through controlled review.",
+      "features": [
+        "Duplicate detection",
+        "Conflict identification",
+        "Scope cleanup",
+        "Controlled retirement recommendations"
+      ],
+      "evidence": [
+        "User-defined COSMOS engine catalogue in conversation context"
+      ]
+    },
+    {
+      "id": "HOOKS",
+      "name": "HOOKS",
+      "icon": "plug",
+      "kind": "integration",
+      "status": "concept",
+      "responsibility": "Provide controlled event and integration attachment points.",
+      "features": [
+        "Event hooks",
+        "Integration triggers",
+        "Lifecycle callbacks",
+        "Connector attachment points"
+      ],
+      "evidence": [
+        "User-defined COSMOS engine catalogue in conversation context"
+      ]
+    },
+    {
+      "id": "POWERBOX",
+      "name": "POWERBOX",
+      "icon": "box",
+      "kind": "capability",
+      "status": "concept",
+      "responsibility": "Provide reusable execution resources and capability packages.",
+      "features": [
+        "Reusable utilities",
+        "Capability packaging",
+        "Execution resource access",
+        "Shared component reuse"
+      ],
+      "evidence": [
+        "User-defined COSMOS engine catalogue in conversation context"
+      ]
+    },
+    {
+      "id": "ROYCE",
+      "name": "ROYCE",
+      "icon": "gem",
+      "kind": "quality",
+      "status": "concept",
+      "responsibility": "Apply a quality and refinement standard to deliverables.",
+      "features": [
+        "Quality refinement",
+        "Consistency checks",
+        "Delivery polish",
+        "Acceptance readiness review"
+      ],
+      "evidence": [
+        "User-defined COSMOS engine catalogue in conversation context"
+      ]
+    },
+    {
+      "id": "DEVOPS",
+      "name": "DEVOPS",
+      "icon": "workflow",
+      "kind": "operations",
+      "status": "concept",
+      "responsibility": "Coordinate build, integration, release and operational workflows.",
+      "features": [
+        "Build pipeline coordination",
+        "Release preparation",
+        "Deployment checks",
+        "Operational feedback"
+      ],
+      "evidence": [
+        "User-defined COSMOS engine catalogue in conversation context"
+      ]
+    },
+    {
+      "id": "COSMOS_RADAR",
+      "name": "COSMOS Radar",
+      "icon": "radar",
+      "kind": "security_monitoring",
+      "status": "prototype",
+      "responsibility": "Explore WLAN telemetry, device visibility, reliability analysis and spatial monitoring.",
+      "features": [
+        "WLAN telemetry concept",
+        "Device visibility",
+        "Reliability analysis",
+        "Anomaly visualization",
+        "Spatial monitoring concept"
+      ],
+      "evidence": [
+        "CodebruteDamage/Cosmos-Radar: README.md",
+        "CodebruteDamage/Guardrails: PORTFOLIO.md"
+      ],
+      "repository": "CodebruteDamage/Cosmos-Radar",
+      "note": "The README identifies a synthetic WLAN demo. Synthetic data must never be presented as real detection."
+    },
+    {
+      "id": "LLM_GUARDRAILS",
+      "name": "LLM Guardrails",
+      "icon": "shield-alert",
+      "kind": "security",
+      "status": "prototype",
+      "responsibility": "Evaluate and constrain LLM security risks.",
+      "features": [
+        "Prompt-injection testing",
+        "System-prompt extraction testing",
+        "Risk scoring",
+        "False-positive and false-negative analysis"
+      ],
+      "evidence": [
+        "CodebruteDamage/Guardrails: PORTFOLIO.md"
+      ],
+      "repository": "CodebruteDamage/Guardrails",
+      "note": "Portfolio describes a working engineering concept; production enforcement was not verified."
+    },
+    {
+      "id": "CONNECTOR_BRIDGE",
+      "name": "COSMOS Connector Bridge",
+      "icon": "network",
+      "kind": "integration_orchestration",
+      "status": "architecture",
+      "responsibility": "Connect external systems through governed, reusable adapters and orchestration.",
+      "features": [
+        "API gateway concept",
+        "Goal orchestration",
+        "Connector registry",
+        "Field mapping",
+        "Evidence and approval integration",
+        "Gap detection"
+      ],
+      "evidence": [
+        "CodebruteDamage/Guardrails: PORTFOLIO.md"
+      ]
+    },
+    {
+      "id": "ORBIT_LOCAL_AUTOMATION",
+      "name": "Orbit Local Automation",
+      "icon": "workflow",
+      "kind": "automation",
+      "status": "architecture",
+      "responsibility": "Design local visual workflow automation.",
+      "features": [
+        "Visual workflow design",
+        "Node-based orchestration concept",
+        "Local automation",
+        "Reusable workflow blocks"
+      ],
+      "evidence": [
+        "CodebruteDamage/Guardrails: PORTFOLIO.md"
+      ]
+    },
+    {
+      "id": "NEURAL_LINK",
+      "name": "COSMOS Neural Link",
+      "icon": "brain",
+      "kind": "memory_context",
+      "status": "concept",
+      "responsibility": "Provide a memory-enhancement and context continuity layer for COSMOS Core.",
+      "features": [
+        "Context continuity",
+        "Memory retrieval concept",
+        "Knowledge linking",
+        "Context enrichment"
+      ],
+      "evidence": [
+        "User-defined COSMOS architecture in conversation context"
+      ]
+    }
+  ],
+  "icon_policy": {
+    "format": "Lucide icon names in lowercase kebab-case",
+    "meaning": "Icons are stable visual identifiers only; they do not imply implementation maturity or authorization.",
+    "uniqueness": "Names may share an icon when their visual concepts overlap; engine IDs remain the unique identifiers."
+  },
+  "qualification_policy": {
+    "green_card": "Not granted by registry creation. Requires implementation, validation evidence and applicable WARP GATE authorization.",
+    "production_ready": "Must not be inferred from status implemented, a README, a commit or a registry entry.",
+    "last_prescan": {
+      "repository": "CodebruteDamage/cosmos-core",
+      "branch": "main",
+      "scope": "Inspected repository root, lifecycle source and tests, plus selected COSMOS repositories and documentation.",
+      "limitations": [
+        "Not every repository file or local workstation module was inspected.",
+        "Unverified entries require further source reconciliation before implementation or retirement."
+      ]
+    }
+  }
+}
