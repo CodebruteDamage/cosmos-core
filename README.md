@@ -61,3 +61,4 @@ A successful typecheck or test run is not a Green Card, deployment approval, or 
 - Authorization is fail-closed: denied, missing, expired, mismatched or unavailable decisions stop the request.
 - Checkpoint recovery validates registered-engine metadata and dependency order; legacy snapshots without registration metadata fail closed pending explicit review.
 - This integration does not execute an engine, authenticate an authority response by itself, or replace the external WARP GATE service.
+- The autonomous lifecycle loop now requires a WARP GATE `ALLOW` decision for each phase attempt before invoking the phase executor. Denied, missing, expired, mismatched, or unavailable decisions stop execution before executor side effects. Test authorities validate control flow only; they are not production trust infrastructure.
