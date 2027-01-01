@@ -69,7 +69,6 @@ describe("bounded autonomous lifecycle loop", () => {
   it("stops on blockers rather than auto-resolving them", async () => {
     const result = await runLifecycleLoop(campaign(), {
       authority: allowAuthority(), subject: "test-runner",
-      authority: allowAuthority(), subject: "test-runner",
       executePhase: async (_campaign, phase) => ({
         evidence: [], blockers: [{ id: "blocked-" + phase, phase, severity: "HIGH", description: "needs authorized remediation", status: "OPEN" }]
       }),
@@ -94,6 +93,7 @@ describe("bounded autonomous lifecycle loop", () => {
 
   it("does not silently accept conflicting duplicate evidence IDs", async () => {
     const result = await runLifecycleLoop(campaign(), {
+      authority: allowAuthority(), subject: "test-runner",
       executePhase: async (_campaign, phase) => ({
         evidence: [
           { ...evidence(phase, 1), id: "same" },
