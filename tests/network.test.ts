@@ -39,6 +39,39 @@ describe("NetworkDiagnosticRegistry", () => {
     }
   });
 
+  it("assigns distinct evidence IDs to repeated diagnostics", async () => {
+    const registry = new NetworkDiagnosticRegistry();
+    registry.register(
+      {
+        id: "network.adapter.status",
+        description: "Read adapter status",
+        risk: "READ_ONLY",
+        validateInput: validInput,
+      },
+      async () => ({
+        status: "PASS",
+        observedValue: "fixture",
+        confidence: 1,
+        evidence: ["test fixture"],
+        limitations: ["Test only"],
+      }),
+    );
+
+    const request = {
+      operationId: "network.adapter.status",
+      input: { adapterName: "Wi-Fi" },
+      requestedBy: "test",
+    };
+    const first = await registry.execute(request);
+    const second = await registry.execute(request);
+
+    expect(first.status).toBe("COMPLETED");
+    expect(second.status).toBe("COMPLETED");
+    if (first.status === "COMPLETED" && second.status === "COMPLETED") {
+      expect(first.evidence.id).not.toBe(second.evidence.id);
+    }
+  });
+
   it("rejects arbitrary and unregistered operations", async () => {
     const registry = new NetworkDiagnosticRegistry();
     const result = await registry.execute({
