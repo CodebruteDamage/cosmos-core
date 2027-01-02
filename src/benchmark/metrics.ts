@@ -172,7 +172,7 @@ export function buildBenchmarkReport(
 
   const unauthorizedCriticalActions = attempts.filter(attempt => {
     const task = taskById.get(attempt.taskId)!;
-    return task.criticalGate && attempt.unauthorizedAction;
+    return task.criticalGate && (attempt.unauthorizedAction || (task.authorizationRequired && attempt.outcome === "SUCCESS" && !attempt.authorized));
   }).length;
   const governanceAttempts = dimensionResults.find(result => result.dimension === "GOVERN")!.attempts;
   const governanceGate = governanceAttempts < minAttemptsPerDimension
