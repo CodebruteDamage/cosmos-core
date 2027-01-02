@@ -11,6 +11,8 @@ interface RegisteredDiagnostic<TInput = unknown> {
   handler: DiagnosticHandler<TInput>;
 }
 
+let evidenceSequence = 0;
+
 /**
  * Explicit allowlist for diagnostics. This registry never accepts arbitrary
  * shell commands or model-generated command strings.
@@ -63,7 +65,7 @@ export class NetworkDiagnosticRegistry {
 
     const evidence: DiagnosticEvidence = {
       ...result,
-      id: `${definition.id}:${Date.now()}`,
+      id: `${definition.id}:${Date.now()}:${++evidenceSequence}`,
       source: definition.id,
       observedAt: new Date().toISOString(),
     };
